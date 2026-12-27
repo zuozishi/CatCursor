@@ -8,7 +8,6 @@ const switcher = $('.switcher');
 const customPet = 'custom';
 const sound = $('#sound');
 const voices = {cat: new Audio(), dog: new Audio()};
-playground.prepend($('.scenery').cloneNode(true));
 
 // Row in the native sheet (examples/website.rs), duration in milliseconds.
 const moves = {
@@ -65,7 +64,7 @@ function selectDemoPet(key) {
   sound.style.visibility = custom ? 'hidden' : '';
   $('.actions').hidden = custom;
   $('.helper strong').textContent = matchMedia('(pointer:coarse)').matches
-    ? '滑动手指，带它跑一圈' : '移动鼠标，带它跑一圈';
+    ? '滑动手指，和它互动' : '移动鼠标，和它互动';
   $('.helper span').textContent = custom ? '单图跟随移动 · 多帧循环播放'
     : matchMedia('(pointer:coarse)').matches ? '轻点拍爪 · 拖动玩球 · 点下方按钮试动作'
     : '点击拍爪 · 拖动玩球 · 滚轮翻滚';

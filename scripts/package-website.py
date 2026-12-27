@@ -15,6 +15,15 @@ MIME = {".mp4": "video/mp4", ".wav": "audio/wav", ".webp": "image/webp",
         ".svg": "image/svg+xml", ".zip": "application/zip"}
 
 
+def site_files():
+    # Only package the current theme and runtime artwork.
+    for path in sorted(SITE.rglob("*")):
+        if path.name in {"meadow.svg", "cloud.svg", "title.svg"} or "-face." in path.name:
+            continue
+        if path.is_file() and path.suffix in {*MIME, ".css", ".html", ".js"}:
+            yield path
+
+
 def bundle(file):
     return MIME[file.suffix], base64.b64encode(file.read_bytes()).decode("ascii")
 
@@ -31,14 +40,14 @@ def standalone(release):
     scripts = re.findall(r'<script defer src="([^"]+)"[^>]*></script>', html)
     html = re.sub(r'  <script defer src="[^"]+"[^>]*></script>\n', '', html)
     media = {DOWNLOAD: bundle(release)}
-    for path in SITE.rglob("*"):
+    for path in site_files():
         if path.suffix not in MIME:
             continue
         key = path.relative_to(SITE).as_posix()
         mime, encoded = bundle(path)
         if key in html:
             html = html.replace(key, f"data:{mime};base64,{encoded}")
-        if path.suffix != ".svg" and "-face." not in path.name:
+        elif path.suffix != ".svg":
             media[key] = (mime, encoded)
     code = [f"window.offlineFiles={json.dumps(media)};"]
     code.extend((SITE / name).read_text(encoding="utf-8") for name in scripts)
@@ -53,9 +62,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     archive = args.output / "CatCursor-官网部署包.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as site:
-        for path in sorted(SITE.rglob("*")):
-            if path.is_file() and path.suffix in {*MIME, ".css", ".html", ".js"}:
-                site.write(path, path.relative_to(SITE).as_posix())
+        for path in site_files():
+            site.write(path, path.relative_to(SITE).as_posix())
     print(archive, archive.stat().st_size)
     if args.release:
         preview = args.output / "宠物光标-离线体验.html"

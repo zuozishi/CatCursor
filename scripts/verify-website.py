@@ -30,6 +30,55 @@ def film(page, portrait):
     print("宣传片播放、定位、结束、关闭通过", dimensions)
 
 
+def portraits(page):
+    # Check decoded content too. A missing offline asset can still leave the
+    # matching selector and aria-pressed flag in the page.
+    for key in ["sanbao", "erbao", "taozi", "dahuang"]:
+        btn = page.locator(f".pet-picker button[data-pet={key}]")
+        btn.click()
+        expect(btn).to_have_attribute("aria-pressed", "true")
+        photo = page.locator(".scenery .current")
+        expect(photo).to_have_attribute("data-photo", key)
+        assert btn.evaluate("""async btn => {
+            const photo = document.querySelector('.scenery .current');
+            const avatar = btn.querySelector('img');
+            const sprite = new Image();
+            sprite.src = asset('art/' + btn.dataset.pet + '.webp');
+            await Promise.all([photo.decode(), avatar.decode(), sprite.decode()]);
+            return avatar.currentSrc === photo.currentSrc &&
+                getComputedStyle(document.querySelector('#hero-pet')).backgroundImage.includes(sprite.src);
+        }"""), key
+    page.locator(".try").click()
+    expect(page.locator(".play-area")).to_have_attribute("data-pet", "dahuang")
+    page.keyboard.press("Escape")
+    print("四组主图、头像和光标资源解码、切换及带入体验通过")
+
+
+def desk_preview(page):
+    desk = page.locator(".mascot").bounding_box()
+    pet = page.locator("#hero-pet")
+    y = desk["y"] + desk["height"] / 2
+    page.mouse.move(desk["x"] + 38, y)
+    page.wait_for_function(
+        "x => document.querySelector('#hero-pet').getBoundingClientRect().x < x + 15", arg=desk["x"]
+    )
+    page.mouse.move(desk["x"] + desk["width"] - 38, y)
+    page.wait_for_function(
+        "x => document.querySelector('#hero-pet').getBoundingClientRect().right > x - 15",
+        arg=desk["x"] + desk["width"],
+    )
+    page.mouse.move(12, 12)
+    page.locator("#freeze").click()
+    before = pet.bounding_box()
+    position = pet.evaluate("e => e.style.backgroundPosition")
+    page.mouse.move(desk["x"] + 38, y)
+    page.wait_for_timeout(240)
+    assert pet.bounding_box() == before
+    assert pet.evaluate("e => e.style.backgroundPosition") == position
+    page.locator("#freeze").click()
+    print("首屏鼠标跟随、暂停位置和动画帧通过")
+
+
 def playground(page, out):
     stage = page.locator(".play-area")
     page.locator(".mascot").click()
@@ -186,14 +235,8 @@ def check(browser, args):
     out = args.output
     page = open_page(1440, 900)
     page.screenshot(path=out / "desktop.png")
-    page.locator("#freeze").click()
-    position = page.locator("#hero-pet").evaluate("e => e.style.backgroundPosition")
-    page.wait_for_timeout(230)
-    assert page.locator("#hero-pet").evaluate("e => e.style.backgroundPosition") == position
-    page.locator("#freeze").click()
-    for btn in page.locator(".pet-picker button").all():
-        btn.click()
-        expect(btn).to_have_attribute("aria-pressed", "true")
+    desk_preview(page)
+    portraits(page)
     playground(page, out)
     film(page, False)
     requests.clear()
@@ -217,8 +260,11 @@ def check(browser, args):
     mobile = open_page(390, 844, has_touch=True, is_mobile=True, reduced_motion="reduce")
     expect(mobile.locator("#freeze")).to_have_attribute("aria-label", "播放展示动画")
     mobile.screenshot(path=out / "mobile.png")
+    mobile.tap(".pet-picker [data-pet=taozi]")
+    expect(mobile.locator(".scenery .current")).to_have_attribute("data-photo", "taozi")
     mobile.tap(".menu")
     mobile.tap("nav [data-playground]")
+    expect(mobile.locator(".play-area")).to_have_attribute("data-pet", "taozi")
     mobile.touchscreen.tap(190, 460)
     expect(mobile.locator(".play-area")).to_have_attribute("data-action", "paw")
     mobile.tap("[data-move=roll]")

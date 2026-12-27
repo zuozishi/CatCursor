@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#9edfff">
+  <meta name="theme-color" content="#faf8f3">
   <title>宠物光标 CatCursor · 会跟着鼠标跑的桌面宠物</title>
-  <meta name="description" content="给 Windows 11 的鼠标换一只宠物。在线体验猫猫和柴犬的拍爪、奔跑和翻滚，或用 ChatGPT 和自己的照片制作专属宠物光标。">
+  <meta name="description" content="用一张照片和 ChatGPT，为 Windows 11 定制你的宠物光标。在线体验猫和柴犬跟随鼠标奔跑、拍爪和打盹。">
   <link rel="icon" href="art/logo.svg">
-  <link rel="preload" as="image" href="art/erbao.webp">
+  <link rel="preload" as="image" href="art/home-sanbao.webp">
   <link rel="stylesheet" href="style.css">
   <script defer src="app.js"></script>
   <script defer src="motion.js"></script>
@@ -28,90 +28,72 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
     <symbol id="save" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></symbol>
     <symbol id="image" viewBox="0 0 24 24"><rect x="2.5" y="3" width="19" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 4-3 3 2 6-6 5 5"/></symbol>
-    <symbol id="glint" viewBox="0 0 60 68"><path stroke-width="4" stroke-linejoin="round" d="M29 3Q31 29 57 34Q33 36 30 65Q25 38 3 35Q26 30 29 3Z"/></symbol>
-    <symbol id="magic" viewBox="0 0 24 24"><path d="M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM20 2v5m-2.5-2.5h5M20 17v4m-2-2h4"/></symbol>
+    <symbol id="pointer" viewBox="0 0 28 30"><path d="M3 2 25 15 15 17 11 27Z" stroke-linejoin="round"/></symbol>
     <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3ZM17 8q4 4 0 8m3-11q6 7 0 14"/></symbol>
     <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Zm14 1 5 5m-5 0 5-5"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12M16 6v12"/></symbol>
   </svg>
 
+  <header class="wrap" id="home">
+    <a href="#home" class="brand"><img src="art/logo.svg" alt="" width="38" height="38">CatCursor<span>宠物光标</span></a>
+    <nav aria-label="主导航">
+      <button data-playground>在线体验</button>
+      <a href="#create">ChatGPT 定制</a>
+      <a href="#questions">常见问题</a>
+    </nav>
+    <a class="github" href="https://github.com/zuozishi/CatCursor" target="_blank" rel="noopener" aria-label="在 GitHub 查看源代码"><svg class="icon"><use href="#github"/></svg><span>GitHub</span><svg class="icon"><use href="#external"/></svg></a>
+    <button class="menu" aria-label="展开导航" aria-expanded="false"><span></span><span></span><span></span></button>
+  </header>
   <main>
-    <section class="hero" id="home" aria-labelledby="product">
-      <div class="scenery" aria-hidden="true">
-        <div class="clouds"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="meadow"></div>
-      </div>
-      <header class="wrap">
-        <a href="#home" class="brand"><img src="art/logo.svg" alt="" width="49" height="49">CatCursor</a>
-        <nav aria-label="主导航">
-          <a class="active" href="#home">首页</a>
-          <button data-playground>在线体验</button>
-          <a href="#create">ChatGPT 自制</a>
-          <a href="#questions">常见问题</a>
-        </nav>
-        <a class="github" href="https://github.com/zuozishi/CatCursor" target="_blank" rel="noopener" aria-label="在 GitHub 查看源代码"><svg class="icon"><use href="#github"/></svg><span>GitHub</span><svg class="icon"><use href="#external"/></svg></a>
-        <button class="menu" aria-label="展开导航" aria-expanded="false"><span></span><span></span><span></span></button>
-      </header>
-
-      <div class="intro wrap">
-        <div class="copy">
-          <h1 id="product">
-            <svg class="rays" viewBox="0 0 64 60" aria-hidden="true"><path d="M34 49 3 45 7 32ZM42 34 15 13 30 3ZM51 31 49 7 61 11Z"/></svg>
-            <img src="art/title.svg" alt="宠物光标" width="448" height="137">
-          </h1>
-          <p>把鼠标变成一只会撒娇的小宠物。<br>还能用 <a href="#create">ChatGPT<svg class="icon"><use href="#external"/></svg></a> 定制你家的那一只。</p>
-          <div class="cta">
-            <a class="btn primary download" href="https://github.com/zuozishi/CatCursor/releases/download/v0.6.0/CatCursor-v0.6.0-windows-x64.zip" download="CatCursor-v0.6.0-windows-x64.zip"><svg class="icon"><use href="#windows"/></svg>免费下载</a>
-            <button class="btn" id="show-film"><svg class="icon"><use href="#play"/></svg>观看宣传片</button>
-          </div>
-          <div class="version">Windows 11 x64 <b>·</b> <a href="https://github.com/zuozishi/CatCursor/releases/tag/v0.6.0" target="_blank" rel="noopener">v0.6.0</a> <b>·</b> 8.6 MB</div>
+    <section class="hero" aria-labelledby="product">
+      <div class="scene">
+        <div class="scenery" aria-hidden="true">
+          <img src="art/home-sanbao.webp" alt="" data-photo="sanbao" class="current" fetchpriority="high">
+          <img src="art/home-erbao.webp" alt="" data-photo="erbao" fetchpriority="low">
+          <img src="art/home-taozi.webp" alt="" data-photo="taozi" fetchpriority="low">
+          <img src="art/home-dahuang.webp" alt="" data-photo="dahuang" fetchpriority="low">
         </div>
-
+        <div class="intro wrap">
+          <div class="copy">
+            <h1 id="product">把家里的它，<br>带到桌面<span>。</span></h1>
+            <p>鼠标一动，它就跟上。停下来，它也打个盹。<br>用一张照片，让 <a href="#create">ChatGPT</a> 画出你的宠物光标。</p>
+            <div class="cta">
+              <a class="btn primary download" href="https://github.com/zuozishi/CatCursor/releases/download/v0.6.0/CatCursor-v0.6.0-windows-x64.zip" download="CatCursor-v0.6.0-windows-x64.zip"><svg class="icon"><use href="#windows"/></svg>免费下载</a>
+              <button id="show-film"><span><svg class="icon"><use href="#play"/></svg></span>观看短片</button>
+            </div>
+            <div class="version">Windows 11 x64 <b>·</b> <a href="https://github.com/zuozishi/CatCursor/releases/tag/v0.6.0" target="_blank" rel="noopener">v0.6.0</a> <b>·</b> 8.6 MB</div>
+          </div>
+        </div>
         <button class="mascot" data-playground aria-label="进入宠物光标互动体验">
-          <svg class="trail" viewBox="0 0 640 500" aria-hidden="true">
-            <path d="M12 346C76 435 253 444 233 380C214 319 54 463 292 455C395 451 514 417 560 340"/>
-          </svg>
-          <span class="jump"><span class="sprite" id="hero-pet"></span></span>
-          <svg class="heart" viewBox="0 0 100 90" aria-hidden="true">
-            <path d="M53 82C35 72-12 43 8 16C19 1 40 9 49 25C56-1 89 0 94 20C100 42 77 68 53 82Z" fill="#ff8790" stroke="currentColor" stroke-width="5.5"/>
-            <path d="M18 29q1-9 10-9" stroke="white" stroke-width="6" fill="none" stroke-linecap="round"/>
-          </svg>
-          <svg class="twinkle star1" aria-hidden="true"><use href="#glint"/></svg>
-          <svg class="twinkle star2" aria-hidden="true"><use href="#glint"/></svg>
-          <svg class="twinkle star3" aria-hidden="true"><use href="#glint"/></svg>
-          <svg class="giant-pointer" viewBox="0 0 150 155" aria-hidden="true">
-            <g stroke="currentColor" stroke-width="7.5" stroke-linejoin="round">
-              <path fill="currentColor" d="M28 34 132 84 90 94 115 130 90 146 66 108 40 139Z"/>
-              <path fill="#fff" d="M27 26 131 76 89 86 114 122 89 138 65 100 39 131Z"/>
-            </g>
-            <path d="M3 14 12 18M27 1l1 9M6 40l7-3" stroke="currentColor" stroke-linecap="round" stroke-width="6"/>
-          </svg>
-          <span class="try">点我体验
-            <svg viewBox="0 0 70 50" aria-hidden="true"><path d="M4 41Q56 48 61 5M46 18 62 4 67 26"/></svg>
+          <span class="runner">
+            <span id="hero-pet"></span>
+            <svg class="cursor" aria-hidden="true"><use href="#pointer"/></svg>
           </span>
         </button>
+        <button class="round" id="freeze" aria-label="暂停展示动画" title="暂停展示动画"><svg class="icon"><use href="#pause"/></svg></button>
       </div>
-
-      <div class="pet-picker" role="group" aria-label="选择宠物">
-        <button data-pet="erbao" aria-pressed="true"><span><img src="art/erbao-face.webp" alt=""></span>二宝</button>
-        <button data-pet="sanbao" aria-pressed="false"><span><img src="art/sanbao-face.webp" alt=""></span>三宝</button>
-        <button data-pet="taozi" aria-pressed="false"><span><img src="art/taozi-face.webp" alt=""></span>桃子</button>
-        <button data-pet="dahuang" aria-pressed="false"><span><img src="art/dahuang-face.webp" alt=""></span>大黄</button>
-        <a href="#create" class="add"><span><svg class="icon"><use href="#plus"/></svg></span>自制</a>
+      <div class="picker-bar wrap">
+        <div class="pet-picker" role="group" aria-label="选择宠物">
+          <button data-pet="sanbao" aria-pressed="true"><span></span>三宝</button>
+          <button data-pet="erbao" aria-pressed="false"><span></span>二宝</button>
+          <button data-pet="taozi" aria-pressed="false"><span></span>桃子</button>
+          <button data-pet="dahuang" aria-pressed="false"><span></span>大黄</button>
+          <a href="#create" class="add"><span><svg class="icon"><use href="#plus"/></svg></span><span class="add-label">定制<b>我的宠物</b></span></a>
+        </div>
+        <button class="try" data-playground><svg class="icon"><use href="#pointer"/></svg>在线体验</button>
       </div>
-      <button class="freeze" id="freeze" aria-label="暂停展示动画" title="暂停展示动画"><svg class="icon"><use href="#pause"/></svg></button>
     </section>
 
     <section class="creator wrap" id="create" aria-labelledby="make-title">
       <div class="instructions">
-        <h2 id="make-title">用 <em>ChatGPT</em><br>画出你的宠物<svg class="icon"><use href="#magic"/></svg></h2>
-        <p>把提示词发给 ChatGPT，保存生成的透明图片。再在这里选择图片，给它取个名字，就能做成光标。</p>
+        <h2 id="make-title">用 <em>ChatGPT</em> 定制宠物光标</h2>
+        <p>把照片和提示词发给 ChatGPT，保存它画好的透明图片。回到这里选择图片、取名，就能试用并导出光标。</p>
         <div class="prompt-box">
           <div role="group" aria-label="提示词类型">
             <button type="button" aria-pressed="true" data-prompt="photo">用宠物照片</button>
             <button type="button" aria-pressed="false" data-prompt="describe">从描述创作</button>
           </div>
-          <blockquote id="prompt">请把我上传的照片里的宠物画成一枚可爱的桌面光标贴纸。保留它的毛色和花纹，圆润粗描边，全身朝右，四周留白。请生成正方形透明背景的 PNG，不加文字和阴影。</blockquote>
+          <blockquote id="prompt">请把照片里的宠物画成适合用作鼠标光标的全身插画。保留它的脸形、毛色和独特花纹，侧身朝右，轮廓简洁清晰，四周留白。输出正方形透明背景 PNG，不加文字或阴影。</blockquote>
         </div>
         <div class="tools">
           <button id="copy-prompt" class="btn primary"><svg class="icon"><use href="#copy"/></svg><span>复制提示词</span></button>
@@ -122,9 +104,7 @@
       <div class="workbench">
         <div class="sample">
           <button id="preview" aria-label="体验示例宠物奶芙">
-            <svg class="twinkle" aria-hidden="true"><use href="#glint"/></svg>
             <span class="bunny"></span>
-            <svg class="twinkle" aria-hidden="true"><use href="#glint"/></svg>
           </button>
           <button class="sample-file" disabled><svg class="icon"><use href="#save"/></svg>下载示例 · 奶芙</button>
           <span id="file-info" hidden></span>
@@ -148,7 +128,7 @@
       <div class="wrap">
         <div class="faq-heading">
           <h2>常见问题</h2>
-          <div class="curious" aria-hidden="true"></div>
+          <a class="link" href="#home">返回下载 <svg class="icon"><use href="#arrow"/></svg></a>
         </div>
         <div class="answers">
           <details>
@@ -161,7 +141,7 @@
           </details>
           <details>
             <summary>怎么导入 ChatGPT 画的宠物？</summary>
-            <p>在<a href="#create">自制区</a>选择保存好的图片，取名后导出 .catpet。打开宠物光标，点击「我的宠物」右边的「＋」，选择刚才的文件。若提示重名，换个名字重新导出即可。</p>
+            <p>在<a href="#create">定制区</a>选择保存好的图片，取名后导出 .catpet。打开宠物光标，点击「我的宠物」右边的「＋」，选择刚才的文件。若提示重名，换个名字重新导出即可。</p>
           </details>
           <details>
             <summary>一张照片也能动起来吗？</summary>
@@ -191,7 +171,7 @@
   <dialog id="playground" aria-label="在线体验">
     <div class="play-area" tabindex="0" aria-label="移动、点击、拖曳或滚动来互动。方向键移动，空格拍爪，Esc 退出。">
       <div class="helper">
-        <strong>移动鼠标，带它跑一圈</strong>
+        <strong>移动鼠标，和它互动</strong>
         <span>点击拍爪 · 拖动玩球 · 滚轮翻滚</span>
       </div>
       <div class="follower"><div class="puppet"></div><i></i></div>

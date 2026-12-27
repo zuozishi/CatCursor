@@ -21,6 +21,9 @@ python -X utf8 scripts/package-website.py --release 'dist/v0.6.0/GitHub/CatCurso
 
 ## 资源和交互
 
+- 首页面向养宠人。四张 `website/art/home-*.webp` 是按预设毛色生成的居家场景示意图，不含用户照片。首屏优先载入三宝，其余三张以低优先级加载。圆形头像直接取自主图，切换时同步更换照片和应用光标。鼠标经过照片里的桌面可预览跟随，点击可进入完整体验。
+- 页面尊重系统的减少动态效果选项。右下角的播放或暂停按钮控制首页与定制预览，主动触发的互动仍可使用。部署包跳过旧版风景和文字插图，以及仅用于测试的应用头像。
+
 - `examples/website.rs` 调用桌面应用的 `art::preview` 和 `art::avatar` 绘制四套头像、首页奔跑帧和互动帧。要重绘，安装带 libwebp 的 FFmpeg 后运行 `cargo run --release --locked --example website`。每个互动动作一行 16 帧，行序与 `website/motion.js` 中的 `moves` 对应。
 - `website/media/landscape.mp4` 和 `portrait.mp4` 来自《鼠标也能养宠物？》的横竖两版。保留 60 fps、24 秒和原声，长边 1440 像素。猫狗音效来自 `assets/`。
 - `website/media/naifu.js` 仅含项目随附的示例数据。将原始 JSON 作为 `samplePet` 常量保存，使浏览器在本地文件模式下也能读取 24 帧和下载原包。访客选择的图片始终在浏览器内解码，导出时只写入 PNG 帧及必要字段。

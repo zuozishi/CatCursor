@@ -14,7 +14,7 @@ let copyTimer;
 
 const prompts = {
   photo: $('#prompt').textContent,
-  describe: '请画一只叫奶芙的小白兔，戴蓝色星星围巾，粉色耳朵，像一枚可爱的桌面光标贴纸。圆润粗描边，全身朝右，四周留白。请生成正方形透明背景的 PNG，不加文字和阴影。'
+  describe: '请为一只叫奶芙的白兔画一枚鼠标光标。它有粉色的耳朵，围着一条蓝色星纹围巾。全身侧向右边，轮廓简洁清晰，四周留白。输出正方形透明背景 PNG，不加文字或阴影。'
 };
 for (const tab of $$('[data-prompt]')) {
   tab.onclick = () => {

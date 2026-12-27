@@ -6,7 +6,7 @@ const $$ = selector => Array.from(document.querySelectorAll(selector));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const hero = $('#hero-pet');
 const bunny = $('.bunny');
-let chosen = 'erbao';
+let chosen = $('.scenery .current').dataset.photo;
 let artwork = [];
 // Use the same PNG bytes for the animation and for the downloadable sample.
 // Decoding from the embedded bytes works directly from Explorer as well.
@@ -86,23 +86,15 @@ document.addEventListener('keydown', event => {
   }
 });
 
-const mascot = $('.mascot');
-// A short burst on selection keeps the rest of the page still.
-function sparkle() {
-  for (let i = 0; i < 7; i++) {
-    const star = $('.star1').cloneNode(true);
-    star.setAttribute('class', 'twinkle burst');
-    const angle = i * 2 * Math.PI / 7;
-    star.style.left = 48 + 29 * Math.cos(angle) + '%';
-    star.style.top = 42 + 37 * Math.sin(angle) + '%';
-    mascot.append(star);
-    star.animate([
-      {opacity: 1, transform: 'scale(.6)'},
-      {opacity: 1, offset: .35},
-      {opacity: 0, transform: 'translate(' + 9 * Math.cos(angle) + 'cqw,' +
-        9 * Math.sin(angle) + 'cqw) rotate(65deg) scale(1.3)'}
-    ], {duration:560, easing:'ease-out'}).onfinish = () => star.remove();
-  }
+// Use each portrait for both the scene and its cropped selector.
+const portraits = $$('.scenery img');
+for (const photo of portraits) {
+  const btn = $('.pet-picker [data-pet="' + photo.dataset.photo + '"]');
+  const avatar = new Image();
+  avatar.alt = '';
+  avatar.src = photo.src;
+  btn.querySelector('span').append(avatar);
+  btn.onclick = () => choosePet(btn.dataset.pet);
 }
 
 function choosePet(key) {
@@ -110,15 +102,34 @@ function choosePet(key) {
   for (const btn of $$('.pet-picker button')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.pet === key));
   }
-  hero.style.backgroundImage = 'url("' + asset('art/' + key + '.webp') + '")';
-  if (!paused) {
-    sparkle();
-    hero.getAnimations().forEach(anim => anim.cancel());
-    hero.animate([{transform:'scale(.76) rotate(-12deg)'}, {transform:'scale(1.06)'}, {transform:'none'}],
-      {duration: 410, easing: 'ease-out'});
+  for (const photo of portraits) {
+    photo.classList.toggle('current', photo.dataset.photo === key);
   }
+  hero.style.backgroundImage = 'url("' + asset('art/' + key + '.webp') + '")';
 }
-$$('.pet-picker button').forEach(btn => btn.onclick = () => choosePet(btn.dataset.pet));
+choosePet(chosen);
+
+// Give the desk a direct mouse preview. Touch and keyboard activate the full demo.
+const desk = $('.mascot');
+let lastX;
+function leaveDesk() {
+  desk.classList.remove('tracking', 'backwards');
+  lastX = undefined;
+}
+desk.onpointermove = event => {
+  if (paused || event.pointerType !== 'mouse') return;
+  const rect = desk.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const limit = (rect.width - hero.offsetWidth) / 2;
+  const offset = Math.max(-limit, Math.min(limit, x - rect.width / 2));
+  desk.style.setProperty('--offset', offset + 'px');
+  if (lastX === undefined || Math.abs(x - lastX) > 2) {
+    desk.classList.toggle('backwards', x < lastX);
+    lastX = x;
+  }
+  desk.classList.add('tracking');
+};
+desk.onpointerleave = leaveDesk;
 
 function position(column, columns, row, rows) {
   return (column * 100 / (columns - 1)) + '% ' + (row * 100 / (rows - 1)) + '%';
@@ -163,6 +174,7 @@ function animatePage() {
 
 function setPause(value) {
   paused = value;
+  if (paused) leaveDesk();
   document.body.classList.toggle('paused', value);
   iconButton(freeze, value ? '播放展示动画' : '暂停展示动画', value ? 'play' : 'pause');
   animatePage();
@@ -183,7 +195,7 @@ const reveal = new IntersectionObserver(entries => {
     reveal.unobserve(target);
   }
 }, {rootMargin: '160px'});
-reveal.observe($('.curious'));
+reveal.observe($('.answers'));
 reveal.observe($('.workbench'));
 freeze.onclick = () => setPause(!paused);
 setPause(paused);
