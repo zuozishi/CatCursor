@@ -10,8 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
-DOWNLOAD = "CatCursor-v0.6.0-windows-x64.zip"
-DIGEST = "ed65c964e4f5a525e0d68fccdc322a2e7859b4e0723cd6f2105a4be6318567f9"
+DOWNLOAD = "CatCursor-v0.7.0-windows-x64.zip"
+DIGEST = "68c37e2145542071d6195fae3109bab3bd1aaf56d2c72f1e91504c3a33b8f52f"
 MIME = {".mp4": "video/mp4", ".wav": "audio/wav", ".webp": "image/webp",
         ".svg": "image/svg+xml", ".zip": "application/zip"}
 
@@ -55,7 +55,7 @@ def page(preview):
         size = preview.stat().st_size / 1048576
         html = re.sub(r'<div class="version">.*?</div>',
                       f'<div class="version">Windows 11 x64 · v0.7.0-preview.1 · {size:.1f} MB</div>', html)
-        html = html.replace("多组动作请使用支持 v2 的客户端，v0.6.0 仅支持单组循环。", "请用本页的动作预览版导入。")
+        html = html.replace("多动作宠物包需使用宠物光标 v0.7.0 或更高版本。", "请用本页的动作预览版导入。")
     return html
 
 

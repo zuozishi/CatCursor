@@ -8,8 +8,8 @@ from playwright.sync_api import sync_playwright, expect
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ZIP = "CatCursor-v0.6.0-windows-x64.zip"
-SHA256 = "ed65c964e4f5a525e0d68fccdc322a2e7859b4e0723cd6f2105a4be6318567f9"
+ZIP = "CatCursor-v0.7.0-windows-x64.zip"
+SHA256 = "68c37e2145542071d6195fae3109bab3bd1aaf56d2c72f1e91504c3a33b8f52f"
 VERIFY = ROOT / ".agents/skills/catcursor-pet-pack/scripts/pack.py"
 
 
@@ -230,12 +230,19 @@ def check(browser, args):
         assert summary.evaluate("s => s.parentElement.open")
         summary.click()
     if not args.skip_download:
+        if not args.preview:
+            version = ZIP.removeprefix("CatCursor-").removesuffix("-windows-x64.zip")
+            releases = "https://github.com/zuozishi/CatCursor/releases"
+            expect(page.locator(".download")).to_have_attribute("href", f"{releases}/download/{version}/{ZIP}")
+            expect(page.locator(".version a")).to_have_attribute("href", f"{releases}/tag/{version}")
+            expect(page.locator(".version a")).to_have_text(version)
         with page.expect_download(timeout=60000) as download:
             page.locator(".download").click(timeout=60000)
         assert download.value.suggested_filename == (args.preview.name if args.preview else ZIP)
         data = download.value.path().read_bytes()
         checksum = hashlib.sha256(data).hexdigest()
         assert checksum == (hashlib.sha256(args.preview.read_bytes()).hexdigest() if args.preview else SHA256), checksum
+        expect(page.locator(".version")).to_contain_text(f"{len(data) / 1048576:.1f} MB")
         print(f"下载 {download.value.suggested_filename} · {len(data)} 字节 · SHA-256 {checksum}")
     page.close()
     requests.clear()
