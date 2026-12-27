@@ -57,7 +57,7 @@ function selectDemoPet(key) {
   const custom = key === customPet;
   puppet.classList.toggle('custom', custom);
   puppet.style.backgroundImage = custom ? 'none' : 'url("' + asset('art/' + key + '-moves.webp') + '")';
-  puppet.style.backgroundSize = custom ? 'contain' : '';
+  puppet.replaceChildren();
   for (const button of [...switcher.children]) {
     button.setAttribute('aria-pressed', String(button.dataset.pet === key));
   }
@@ -97,7 +97,7 @@ function openDemo(key) {
     btn.ariaLabel = id === customPet ? '自制宠物' : option.textContent.trim();
     const avatar = document.createElement('img');
     avatar.alt = '';
-    avatar.src = id === customPet ? (artwork[0] || sampleFrames[0]).src : option.querySelector('img').src;
+    avatar.src = id === customPet ? (artwork[0] || sampleFrames[0]).image.src : option.querySelector('img').src;
     btn.append(avatar);
     btn.onclick = () => {
       centerPet();
@@ -120,6 +120,7 @@ playground.onclose = () => {
   stopSounds();
   switcher.replaceChildren();
   puppet.style.backgroundImage = '';
+  puppet.replaceChildren();
 };
 window.addEventListener('resize', () => { if (playground.open) centerPet(); });
 sound.onclick = () => {
@@ -159,7 +160,9 @@ function render(now) {
   const [row, duration] = moves[action];
   const idle = ['idle','sit','sleep'].includes(action);
   const staticFrame = idle && (reduced.matches || paused);
-  let phase = staticFrame ? .3 : ((now - start) / duration) % 1;
+  // Input can arrive after the timestamp chosen for this animation frame.
+  const elapsed = Math.max(0, now - start);
+  let phase = staticFrame ? .3 : (elapsed / duration) % 1;
   if (backwards && action === 'roll') phase = 1 - phase;
   const custom = active === customPet;
   const dir = pointer.left ? -1 : 1;
@@ -167,7 +170,6 @@ function render(now) {
   if (custom) {
     const frames = artwork.length ? artwork : sampleFrames;
     showArtwork(puppet, Math.floor(phase * frames.length) % frames.length);
-    puppet.style.backgroundPosition = 'center';
     const lift = idle ? 2 : action === 'run' ? 16 : 8;
     y -= lift * Math.abs(Math.sin(phase * Math.PI * 2));
   } else {

@@ -9,10 +9,12 @@ const bunny = $('.bunny');
 let chosen = 'erbao';
 let artwork = [];
 // Use the same PNG bytes for the animation and for the downloadable sample.
-// Blob URLs also work when a user opens index.html directly from Explorer.
-function previewFrame(encoded) {
-  const image = binaryBlob(encoded, 'image/png');
-  return {encoded, src: URL.createObjectURL(image)};
+// Decoding from the embedded bytes works directly from Explorer as well.
+async function previewFrame(encoded) {
+  const image = new Image();
+  image.src = 'data:image/png;base64,' + encoded;
+  await image.decode();
+  return {encoded, image};
 }
 
 function binaryBlob(data, type) {
@@ -47,13 +49,13 @@ if (window.offlineFiles) {
 }
 
 let sampleFrames = [];
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const sample = $('.sample-file');
   if (typeof samplePet === 'undefined') {
     sample.textContent = '示例加载失败，请选择图片';
     return;
   }
-  sampleFrames = samplePet.frames.map(previewFrame);
+  sampleFrames = await Promise.all(samplePet.frames.map(previewFrame));
   sample.disabled = false;
   sample.onclick = () => downloadFile(
     new Blob([JSON.stringify(samplePet)], {type:'application/octet-stream'}), samplePet.name + '.catpet'
@@ -123,8 +125,19 @@ function position(column, columns, row, rows) {
 }
 
 function showArtwork(element, index) {
-  const image = 'url("' + (artwork.length ? artwork : sampleFrames)[index].src + '")';
-  if (element.style.backgroundImage !== image) element.style.backgroundImage = image;
+  // The next PNG has already decoded. Draw it synchronously so the browser
+  // never paints a blank frame while replacing a CSS background URL.
+  const {image} = (artwork.length ? artwork : sampleFrames)[index];
+  let canvas = element.querySelector('canvas');
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    element.append(canvas);
+  }
+  if (canvas.currentFrame === image) return;
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  canvas.getContext('2d').drawImage(image, 0, 0);
+  canvas.currentFrame = image;
 }
 
 let paused = reduced.matches;

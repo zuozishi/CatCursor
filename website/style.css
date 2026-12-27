@@ -195,7 +195,9 @@ blockquote { line-height: 1.8; user-select: all; font-weight: 550 }
 #preview .twinkle { position: absolute; left: 19%; top: 49%; width: 7% }
 #preview .twinkle:last-child { left: 74%; top: 15%; animation-delay: -.9s }
 .bunny { width: 213px; height: 213px; background: center / contain no-repeat; margin-top: -28px; filter: drop-shadow(0 8px 0 #4c7caa2b); animation: float 3s ease-in-out infinite }
-.bunny.personal { background-position: center; background-size: contain; background-repeat: no-repeat; width: 170px; height: 170px }
+.bunny.personal { width: 170px; height: 170px }
+.bunny canvas,.puppet canvas { display: block; width: 100%; height: 100%; object-fit: contain }
+.puppet:not(.custom) canvas { display: none }
 .sample-file,#file-info { position: absolute; bottom: 14px; font-size: 14px; font-weight: 750 }
 .sample-file:hover { text-decoration: underline }
 #file-info { pointer-events: none }

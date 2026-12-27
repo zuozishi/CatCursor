@@ -78,6 +78,28 @@ def playground(page, out):
     print("四只预设、移动、左右键、拖动、滚轮、动作按钮、猫狗音效、键盘通过")
 
 
+def verify_frames(page):
+    # Sample and personal PNGs should stay visible at each frame boundary.
+    page.wait_for_function("document.querySelector('.puppet canvas')?.currentFrame")
+    assert page.evaluate("""async () => {
+        const canvas = document.querySelector('.puppet canvas');
+        const frames = artwork.length ? artwork : sampleFrames;
+        // Reproduce a frame scheduled just before a pointer event.
+        perform('paw');
+        cancelAnimationFrame(frameId);
+        render(start - 2);
+        if (canvas.currentFrame !== frames[0].image) return false;
+        for (let i = 0; i < frames.length; i++) {
+            showArtwork(puppet, i);
+            const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+            if (canvas.currentFrame !== frames[i].image ||
+                !pixels.data.some((v,j) => j % 4 === 3 && v > 0)) return false;
+            await new Promise(requestAnimationFrame);
+        }
+        return true;
+    }""")
+
+
 def pack(page, out):
     page.locator(".add").click()
     page.wait_for_function("location.hash === '#create'")
@@ -100,6 +122,7 @@ def pack(page, out):
     )
     page.locator("#trial").click()
     expect(page.locator(".puppet")).to_have_class("puppet custom")
+    verify_frames(page)
     page.keyboard.press("Escape")
     submit = page.locator("#maker [type=submit]")
     submit.click()
@@ -124,6 +147,7 @@ def pack(page, out):
         page.fill("#name", name)
         page.locator("#trial").click()
         expect(page.locator(".puppet")).to_have_class("puppet custom")
+        verify_frames(page)
         page.mouse.move(760, 512)
         page.wait_for_timeout(500)
         page.screenshot(path=out / f"custom-{n}.png")
@@ -203,6 +227,9 @@ def check(browser, args):
     film(mobile, True)
     mobile.tap(".copy p a")
     expect(mobile.locator("#choose")).to_be_in_viewport()
+    mobile.tap("#trial")
+    verify_frames(mobile)
+    mobile.tap("#playground .exit")
     for w, h in [(320, 640), (390, 844), (768, 1024), (900, 600), (1024, 768), (1366, 768), (1920, 1080)]:
         mobile.set_viewport_size({"width": w, "height": h})
         assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"), w

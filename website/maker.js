@@ -107,14 +107,12 @@ pick.onchange = async () => {
       if (bytes > 8 * MiB) throw new Error('资源包超过 8 MB，请减少图片数量。');
       frames.push(frame);
     }
-    artwork.forEach(frame => URL.revokeObjectURL(frame.src));
-    artwork = frames.map(previewFrame);
+    artwork = await Promise.all(frames.map(previewFrame));
     $('.sample-file').hidden = true;
     $('#file-info').hidden = false;
     $('#file-info').textContent = frames.length === 1 ? '单图预览' : frames.length + ' 帧 · 按文件名顺序播放';
     $('#preview').ariaLabel = '在线体验我的宠物';
     bunny.classList.add('personal');
-    bunny.style.backgroundPosition = 'center';
     showArtwork(bunny, 0);
     report('取一个 1–16 字的名字，导出后在「我的宠物」右侧点 ＋ 导入。');
     if (!petName.value) petName.focus({preventScroll:true});
