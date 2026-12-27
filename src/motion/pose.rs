@@ -119,7 +119,7 @@ impl Action {
             Self::SpinFall => "转晕摔倒",
             Self::Purr => "开心呼噜",
             Self::Stretch => "伸懒腰",
-            Self::Meow => "喵呜",
+            Self::Meow => "叫声",
             Self::Roll => "团身滚动",
             Self::SideRoll => "横向打滚",
             Self::ZoomIn => "放大",

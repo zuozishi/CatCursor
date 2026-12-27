@@ -20,31 +20,45 @@ cargo build --release --locked
 
 [发布工作流](../.github/workflows/release.yml)由版本标签触发。先将版本号写入 `Cargo.toml`，同步 `Cargo.lock`，再将改动和工作流一起提交并推送到 GitHub。普通分支推送不会发布版本。
 
-确认当前提交可以发布后，在仓库根目录创建并推送对应标签。以下示例适用于 `0.5.0`，假设 GitHub 远程名为 `origin`。
+确认当前提交可以发布后，在仓库根目录创建并推送对应标签。以下示例适用于 `0.6.0`，假设 GitHub 远程名为 `origin`。
 
 ```powershell
-git tag -a v0.5.0 -m "CatCursor v0.5.0"
-git push origin refs/tags/v0.5.0
+git tag -a v0.6.0 -m "CatCursor v0.6.0"
+git push origin refs/tags/v0.6.0
 ```
 
-- 标签必须是小写 `v` 加完整的 Cargo 版本。发布候选版如 `v0.6.0-rc.1` 对应 `0.6.0-rc.1`，会标记为预发布版，保留现有的 Latest 版本。
+- 标签必须是小写 `v` 加完整的 Cargo 版本。发布候选版如 `v0.7.0-rc.1` 对应 `0.7.0-rc.1`，会标记为预发布版，保留现有的 Latest 版本。
 - 流水线复用 Windows CI。检查、测试和构建全部通过后，发布任务会再次核对远程标签指向的提交，再通过 [GitHub CLI](https://cli.github.com/manual/gh_release_create) 创建 Release 并自动生成更新说明。流水线使用内置的 `GITHUB_TOKEN`，仅发布任务需要 `contents: write` 权限。
-- 以 `v0.5.0` 为例，附件包括 `CatCursor.exe`、包含程序与 `LICENSE` 的 `CatCursor-v0.5.0-windows-x64.zip` 和校验清单 `SHA256SUMS.txt`。可用 `Get-FileHash .\CatCursor.exe -Algorithm SHA256` 与清单核对。
+- 以 `v0.6.0` 为例，附件包括 `CatCursor.exe`、包含程序、四个预设包、打包技能与 `LICENSE` 的 `CatCursor-v0.6.0-windows-x64.zip` 和校验清单 `SHA256SUMS.txt`。可用 `Get-FileHash .\CatCursor.exe -Algorithm SHA256` 与清单核对。
 
 在 **Actions → GitHub Release** 查看运行结果。临时错误可重跑失败的任务。如果修复了发布流程，选择 **Run workflow**，从 `main` 运行并填写已有标签。流水线会检出该标签对应的代码，重新测试和构建。已发布的版本不会被覆盖，修改应用代码后请使用新版本号和新标签。
+
+## 应用内升级
+
+[src/update.rs](../src/update.rs) 请求 `zuozishi/CatCursor` 的最新正式发布，使用 SemVer 比较版本，忽略草稿、预发布和构建元信息差异。需要名为 `CatCursor.exe` 的附件、有效字节数和 GitHub API 提供的 `sha256:` 摘要。仅通过 HTTPS 下载，程序大小上限 128 MiB。进度和暂存文件由托盘进程持有，关闭设置窗口不打断下载。
+
+下载后和替换前检查长度、SHA-256。点击重启后，旧版移至同级的独立备份目录，新版在原路径启动并等待旧进程和光标保护进程退出。替换或启动失败时尝试恢复备份。若新进程已经启动后才发现异常，退出应用，从备份目录复制旧程序回原路径。校验依赖 GitHub 仓库和发布账号的可信度。
+
+以下两项按需分别测试真实 GitHub 下载和 Python 制作的资源包。前者下载到临时目录，不启动附件。后者需要 Python 3.10+ 和 Pillow 10+。
+
+```powershell
+cargo test --release --locked --bin catcursor live_release_download -- --ignored --nocapture
+cargo test --release --locked --lib skill_roundtrip -- --ignored --nocapture
+```
 
 ## 代码结构
 
 | 入口 | 职责 |
 | --- | --- |
 | [src/main.rs](../src/main.rs) · [src/settings.rs](../src/settings.rs) | 启动界面与光标线程，共享并保存偏好 |
+| [src/pets.rs](../src/pets.rs) · [photo.rs](../src/art/photo.rs) | [资源包格式](pet-packs.md)、校验、安装和素材渲染 |
 | [src/motion.rs](../src/motion.rs) · [pose.rs](../src/motion/pose.rs) | 根据移动、按键和闲置时间选择动作，计算朝向、播放进度和拉伸幅度 |
-| [src/lib.rs](../src/lib.rs) · [src/art](../src/art) | 缓存帧、平滑转身偏移，用 tiny-skia 绘制猫咪和工具 |
+| [src/lib.rs](../src/lib.rs) · [src/art](../src/art) | 缓存帧、平滑转身偏移，用 tiny-skia 绘制宠物和工具 |
 | [src/ui.rs](../src/ui.rs) · [src/ui](../src/ui) | GPUI Kit 设置窗口、播放控件和异步预览 |
 | [src/windows.rs](../src/windows.rs) · [src/windows](../src/windows) | 输入采样、指针识别、透明窗口、托盘、登录启动和光标恢复 |
 | [tests/motion.rs](../tests/motion.rs) · [tests/animation.rs](../tests/animation.rs) | 验证手势、动作切换、帧缓存、绘制边界和点击位置 |
 
-修改动作时，先看 `Motion::step` 怎样产生 `Pose`。预览和桌面光标共用绘制逻辑，预览额外绘制毛线球和墨迹。桌面渲染只平滑猫咪相对指针的偏移，鼠标位置不参与插值。
+修改动作时，先看 `Motion::step` 怎样产生 `Pose`。预览和桌面光标共用绘制逻辑，预览额外绘制毛线球和墨迹。桌面渲染只平滑宠物相对指针的偏移，鼠标位置不参与插值。
 
 ## Windows 行为
 
@@ -83,15 +97,15 @@ git push origin refs/tags/v0.5.0
 
 ## 图标与演示素材
 
-二宝、三宝和桃子的花纹由 [coat.rs](../src/art/coat.rs) 绘制。二宝的白毛偏向画面左侧，三宝有棕橘虎斑、白胸和白爪，桃子有单侧黑眼斑、橘色嘴角和三花背纹。喵叫声为生成的音效，构建时嵌入 [meow.wav](../assets/meow.wav)。
+二宝、三宝、桃子和大黄的花纹由 [coat.rs](../src/art/coat.rs) 绘制。二宝的白毛偏向画面左侧，三宝有棕橘虎斑、白胸和白爪，桃子有单侧黑眼斑、橘色嘴角和三花背纹。大黄有独立的眉斑、犬鼻、卷尾和叫声。猫叫、柴犬声、自制宠物提示音分别嵌入 `meow.wav`、`bark.wav` 和 `pop.wav`。
 
 | 命令 | 输出 |
 | --- | --- |
-| `cargo run --release --locked --example gallery` | 在 `target\review` 生成三套动作图、方向图和工具对照图 |
+| `cargo run --release --locked --example gallery` | 在 `target\review` 生成四套动作图、方向图和工具对照图 |
 | `cargo run --release --locked --example icon` | 用二宝头像重新生成 `assets\catcursor.ico` |
 | `cargo run --release --locked --example showcase -- --readme` | 更新 `docs\images` 下的 `cats.gif`、`cats.png` 和 `tools.png` |
 | `cargo run --release --locked --example showcase` | 在 `dist` 导出 `CatCursor.mp4`、`调整大小.gif` 和半速的 `迎面翻滚.gif` |
 
-只有 `showcase` 需要 PATH 中的 FFmpeg。完整视频导出还需要 libass、libx264 和 AAC 编码器。加上 `-- --roll` 或 `-- --resize` 可以只导出其中一张动图。README 的设置截图可从 `-ExerciseUI -TestPointer` 生成的 `target\review\active.png` 更新。
+只有 `showcase` 需要 PATH 中的 FFmpeg。完整视频导出还需要 libass、libx264 和 AAC 编码器。加上 `-- --roll` 或 `-- --resize` 可以只导出其中一张动图。README 的设置截图可从 `-ExerciseUI` 生成的 `target\review\dahuang.png` 更新。
 
 `target` 和 `dist` 用于本地构建与导出，`.local` 存放私人参考素材。三者均由 Git 忽略。运行 `cargo clean` 会清空 `target`，需要保留的素材请放到其他目录。

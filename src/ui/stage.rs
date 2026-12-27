@@ -190,7 +190,7 @@ impl Panel {
                                 preview.playing = true;
                             });
                             if action == Action::Meow && this.settings.sound {
-                                crate::meow();
+                                this.active_pet.play_sound();
                             }
                             cx.notify();
                         }))

@@ -4,6 +4,8 @@ mod body;
 mod coat;
 mod effects;
 mod ink;
+mod photo;
+pub(crate) use photo::{photo_avatar, photo_cursor, photo_preview};
 mod resize;
 mod roll;
 mod tools;
@@ -432,6 +434,7 @@ fn puppet(d: &mut Ink, cat: Coat, pose: Pose, preview: bool) {
     d.tr = d.origin;
     match a {
         Sleep => effects::snore(d, p),
+        Meow if cat.theme == Theme::Dahuang => effects::hearts(d, p),
         Meow => effects::meow(d, p),
         Purr => effects::hearts(d, p),
         _ => {}

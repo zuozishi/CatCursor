@@ -187,6 +187,13 @@ fn shade(c: Color) -> Color {
 // Local normals stay attached to the cat through a complete revolution.
 fn back(cat: Coat, Point(x, y, z): Point) -> Color {
     match cat.theme {
+        Theme::Dahuang => {
+            if z > 22. {
+                CREAM
+            } else {
+                cat.fur
+            }
+        }
         Theme::Erbao => {
             if z > 30. + 0.22 * y {
                 return SOCK;
@@ -233,7 +240,8 @@ fn back(cat: Coat, Point(x, y, z): Point) -> Color {
 }
 
 fn face_texture(cat: Coat) -> &'static Pixmap {
-    static FACES: [OnceLock<Pixmap>; 3] = [const { OnceLock::new() }; 3];
+    static FACES: [OnceLock<Pixmap>; Theme::ALL.len()] =
+        [const { OnceLock::new() }; Theme::ALL.len()];
     FACES[cat.theme as usize].get_or_init(|| cat.curled_face())
 }
 
@@ -365,6 +373,8 @@ fn tail(ball: &mut Ball, d: &mut Ink, cat: Coat, angle: f32) {
             -5. - radius * sweep.cos() + tip * 5. * angle.cos(),
         );
         let color = match cat.theme {
+            Theme::Dahuang if t > 0.68 => CREAM,
+            Theme::Dahuang => cat.fur,
             Theme::Erbao if t > 0.87 => cat.shade,
             Theme::Erbao => cat.fur,
             Theme::Sanbao if (t * 4.5).fract() < 0.41 || t > 0.9 => STRIPE,

@@ -6,7 +6,7 @@ use std::{
 use gpui_kit::*;
 
 use crate::{
-    Theme, art,
+    Pet,
     motion::{Action, Pose},
 };
 
@@ -25,7 +25,7 @@ pub(super) fn image_for_gpui(mut pixels: image::RgbaImage) -> Arc<RenderImage> {
 }
 
 pub(super) struct Preview {
-    pub theme: Theme,
+    pub pet: Arc<Pet>,
     pub pose: Pose,
     pub playing: bool,
     pub speed: f32,
@@ -41,7 +41,7 @@ impl Preview {
         self.pose.phase = (current + direction).rem_euclid(frames) as f32 / frames as f32;
     }
 
-    pub fn new(theme: Theme, window: &Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(pet: Arc<Pet>, window: &Window, cx: &mut Context<Self>) -> Self {
         // One job at a time. A slow frame cannot queue a stream of stale images.
         cx.spawn_in(window, async move |view, cx| {
             let mut last_tick = Instant::now();
@@ -59,31 +59,36 @@ impl Preview {
                             (pose.phase + elapsed * this.speed / pose.action.duration()).fract();
                     }
                     let resolution = (SIDE * window.scale_factor()).clamp(SIDE, 480.) as u32;
-                    Some((this.theme, this.pose, resolution, this.guides))
+                    Some((this.pet.clone(), this.pose, resolution, this.guides))
                 }) else {
                     break;
                 };
 
-                let Some((theme, pose, resolution, guides)) = request else {
+                let Some((pet, pose, resolution, guides)) = request else {
                     cx.background_executor()
                         .timer(Duration::from_millis(300))
                         .await;
                     continue;
                 };
-                if request != displayed {
+                let key = (Arc::as_ptr(&pet) as usize, pose, resolution, guides);
+                if Some(key) != displayed {
+                    let source = pet.clone();
                     let frame = cx
                         .background_executor()
-                        .spawn(async move {
-                            image_for_gpui(art::inspect(theme, pose, resolution, guides))
-                        })
+                        .spawn(
+                            async move { image_for_gpui(source.inspect(pose, resolution, guides)) },
+                        )
                         .await;
                     let result = view.update_in(cx, |this, window, cx| {
-                        if this.theme == theme && this.pose == pose && this.guides == guides {
+                        if Arc::ptr_eq(&this.pet, &pet)
+                            && this.pose == pose
+                            && this.guides == guides
+                        {
                             if let Some(old) = this.image.replace(frame) {
                                 // Release the previous frame from GPUI's GPU sprite atlas too.
                                 let _ = window.drop_image(old);
                             }
-                            displayed = request;
+                            displayed = Some(key);
                             cx.notify();
                         }
                     });
@@ -98,7 +103,7 @@ impl Preview {
         })
         .detach();
         Self {
-            theme,
+            pet,
             pose: Pose::new(Action::Walk, 3, 0.),
             playing: true,
             speed: 1.,

@@ -28,12 +28,34 @@ pub fn supervise_args(startup: bool) -> bool {
         }
         return true;
     }
+    let restarting = command.as_deref() == Some("--after-update".as_ref());
+    if restarting && let Some(pid) = args.next().and_then(|s| s.to_str()?.parse().ok()) {
+        // Let the old instance flush settings, restore pointers and disarm
+        // its watchdog before the new process tries to own the session.
+        unsafe {
+            if let Ok(parent) = owned(OpenProcess(PROCESS_SYNCHRONIZE, 0, pid)) {
+                WaitForSingleObject(parent.as_raw_handle(), 15000);
+            }
+        }
+    }
 
     // Intentionally keep this handle until process exit. The watchdog also
     // holds it until any emergency restoration has finished.
     unsafe {
-        let mutex = CreateMutexW(null(), 0, INSTANCE);
-        if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
+        let mut attempts = if restarting { 80 } else { 0 };
+        loop {
+            let mutex = CreateMutexW(null(), 0, INSTANCE);
+            if !mutex.is_null() && GetLastError() != ERROR_ALREADY_EXISTS {
+                break;
+            }
+            if !mutex.is_null() {
+                CloseHandle(mutex);
+            }
+            if attempts > 0 {
+                attempts -= 1;
+                std::thread::sleep(Duration::from_millis(50));
+                continue;
+            }
             if !startup {
                 super::tray::show_existing();
             }

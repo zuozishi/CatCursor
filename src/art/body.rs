@@ -25,7 +25,7 @@ impl Coat {
         d.form(&path, self.fur, self.ink, 2.);
         d.clip(&path);
         match self.theme {
-            Theme::Erbao => {
+            Theme::Erbao | Theme::Dahuang => {
                 if !back {
                     d.fill(
                         &at(-h - 8., 31.)
@@ -105,9 +105,33 @@ impl Coat {
 
     pub fn tail(self, d: &mut Ink, points: [Pt; 4]) {
         let [a, b, c, e] = points;
+        if self.theme == Theme::Dahuang {
+            let save = d.tr;
+            // Curl around the rump. The moving tip of the original spline
+            // controls the wag, keeping the root attached in all poses.
+            d.tr = save
+                .pre_translate(a.0, a.1)
+                .pre_rotate(((e.0 - a.0) * 0.32).clamp(-18., 9.));
+            let spiral = at(0., 0.)
+                .c(-38., 0., -49., -45., -21., -49.)
+                .c(3., -53., 3., -24., -14., -28.)
+                .open();
+            d.limb(&spiral, self.fur, self.ink, 20.);
+            d.line(
+                &at(-32., -38.).c(-24., -53., 1., -28., -14., -28.).open(),
+                CREAM,
+                11.,
+            );
+            d.bones(
+                0xffc533,
+                &[(0., 0.), (-32., -22.), (-21., -49.), (-14., -28.)],
+            );
+            d.tr = save;
+            return;
+        }
         let path = at(a.0, a.1).c(b.0, b.1, c.0, c.1, e.0, e.1).open();
         let (col, w) = match self.theme {
-            Theme::Erbao => (self.fur, 15.),
+            Theme::Erbao | Theme::Dahuang => (self.fur, 15.),
             Theme::Sanbao => (self.shade, 18.),
             Theme::Taozi => (BLACK, 14.),
         };

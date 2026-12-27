@@ -16,17 +16,22 @@ use std::{
     process::{Command, Stdio},
 };
 
-const SCENES: [[Action; 3]; 10] = [
-    [Idle, Sit, Walk],
-    [Walk, Run, Drag],
-    [LeftPaw, RightPaw, BothPaws],
-    [Loading, Meow, Purr],
-    [ZoomIn, ZoomOut, Brush],
-    [Resize(Vertical), Resize(Horizontal), Resize(Vertical)],
-    [Resize(NwSe), Resize(NeSw), Resize(NwSe)],
-    [SideRoll, SpinFall, Roll],
-    [Stretch, LieDown, Sleep],
-    [Sleep, Wake, Stretch],
+const SCENES: [[Action; Theme::ALL.len()]; 10] = [
+    [Idle, Sit, Walk, Run],
+    [Walk, Run, Drag, Walk],
+    [LeftPaw, RightPaw, BothPaws, Drag],
+    [Loading, Meow, Purr, Meow],
+    [ZoomIn, ZoomOut, Brush, Loading],
+    [
+        Resize(Vertical),
+        Resize(Horizontal),
+        Resize(Vertical),
+        Resize(Horizontal),
+    ],
+    [Resize(NwSe), Resize(NeSw), Resize(NwSe), Resize(NeSw)],
+    [SideRoll, SpinFall, Roll, SideRoll],
+    [Stretch, LieDown, Sleep, Sit],
+    [Sleep, Wake, Stretch, Purr],
 ];
 const FPS: usize = 30;
 const FRAMES: usize = 75;
@@ -35,7 +40,7 @@ fn captions() -> String {
     let mut text = String::from(
         r#"[Script Info]
 ScriptType: v4.00+
-PlayResX: 1080
+PlayResX: 1440
 PlayResY: 504
 [V4+ Styles]
 Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
@@ -147,6 +152,7 @@ fn readme_preview() -> io::Result<()> {
             (Erbao, Pose::new(Walk, 1, (3. * t).fract())),
             (Sanbao, Pose::new(Meow, 2, t)),
             (Taozi, Pose::new(Drag, 3, (4. * t).fract())),
+            (Dahuang, Pose::new(Run, 1, (4. * t).fract())),
         ];
         strip(cats, 240, 236)
     };
@@ -197,7 +203,7 @@ fn video() -> io::Result<()> {
             "-f",
             "rawvideo",
             "-s",
-            "1080x504",
+            "1440x504",
             "-pix_fmt",
             "rgba",
             "-r",
@@ -226,7 +232,7 @@ fn video() -> io::Result<()> {
         .stdin(Stdio::piped())
         .spawn()?;
     let mut out = proc.stdin.take().unwrap();
-    let mut frame = RgbaImage::from_pixel(1080, 504, Rgba([255, 246, 228, 255]));
+    let mut frame = RgbaImage::from_pixel(1440, 504, Rgba([255, 246, 228, 255]));
     for row in SCENES {
         for i in 0..FRAMES {
             for pixel in frame.pixels_mut() {
@@ -245,7 +251,7 @@ fn video() -> io::Result<()> {
                 let direction = match action {
                     Idle | Loading | Meow | Roll => 2,
                     Run => 4,
-                    _ => [1, 3, 3][j],
+                    _ => [1, 3, 3, 1][j],
                 };
                 let p = Pose::new(action, direction, phase);
                 overlay(

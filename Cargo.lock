@@ -809,15 +809,20 @@ dependencies = [
 
 [[package]]
 name = "catcursor"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "async-channel",
+ "base64 0.22.1",
  "gpui-kit",
  "image",
  "raw-window-handle",
+ "reqwest",
+ "semver",
  "serde",
  "serde_json",
+ "sha2",
  "tauri-winres",
+ "tempfile",
  "tiny-skia",
  "windows-sys 0.61.2",
  "winreg",
@@ -5513,6 +5518,7 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "encoding_rs",
+ "futures-channel",
  "futures-core",
  "futures-util",
  "h2",

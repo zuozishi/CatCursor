@@ -13,7 +13,7 @@ fn main() {
     let dir = std::path::Path::new("target/review");
     std::fs::create_dir_all(dir).unwrap();
     let mut gallery = canvas(7, 4, 210);
-    let mut resize = canvas(4, 3, 214);
+    let mut resize = canvas(4, Theme::ALL.len() as u32, 214);
     let mut handles = canvas(8, 4, 116);
     for (col, axis) in ResizeAxis::ALL.into_iter().enumerate() {
         let pose = Pose::new(Action::Resize(axis), 4, 0.42);
@@ -43,7 +43,11 @@ fn main() {
     }
     resize.save(dir.join("resize.png")).unwrap();
     handles.save(dir.join("handles.png")).unwrap();
-    let mut tools = RgbaImage::from_pixel(900, 810, Rgba([255, 246, 228, 255]));
+    let mut tools = RgbaImage::from_pixel(
+        300 * Theme::ALL.len() as u32,
+        810,
+        Rgba([255, 246, 228, 255]),
+    );
     let mut edges = RgbaImage::from_pixel(880, 440, Rgba([255, 246, 228, 255]));
     for (i, direction) in [4, 0, 5, 7].into_iter().enumerate() {
         for (j, action) in [Action::Brush, Action::ZoomIn].into_iter().enumerate() {
@@ -57,9 +61,21 @@ fn main() {
         }
     }
     edges.save(dir.join("tool-edges.png")).unwrap();
-    let mut portraits = RgbaImage::from_pixel(720, 242, Rgba([255, 246, 228, 255]));
-    let mut profiles = RgbaImage::from_pixel(900, 520, Rgba([255, 246, 228, 255]));
-    let mut rolling = RgbaImage::from_pixel(1440, 540, Rgba([255, 246, 228, 255]));
+    let mut portraits = RgbaImage::from_pixel(
+        240 * Theme::ALL.len() as u32,
+        242,
+        Rgba([255, 246, 228, 255]),
+    );
+    let mut profiles = RgbaImage::from_pixel(
+        300 * Theme::ALL.len() as u32,
+        520,
+        Rgba([255, 246, 228, 255]),
+    );
+    let mut rolling = RgbaImage::from_pixel(
+        1440,
+        180 * Theme::ALL.len() as u32,
+        Rgba([255, 246, 228, 255]),
+    );
     for (i, theme) in Theme::ALL.into_iter().enumerate() {
         for j in 0..8 {
             let pose = Pose::new(Action::Roll, 2, j as f32 / 8.);
