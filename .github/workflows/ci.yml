@@ -22,6 +22,10 @@ permissions:
 jobs:
   check:
     runs-on: windows-latest
+    env:
+      # Keep the updater's standalone EXE usable on a clean Windows 11 install.
+      CARGO_BUILD_TARGET: x86_64-pc-windows-msvc
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
       commit: ${{ steps.checkout.outputs.commit }}
@@ -52,9 +56,18 @@ jobs:
         run: cargo test --release --locked --all-targets
       - name: Build executable
         run: cargo build --release --locked
-      - name: Stage the pet pack skill
+      - name: Check standalone runtime dependencies
+        run: |
+          $dumpbin = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -prerelease -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          $deps = & $dumpbin /dependents "target/$env:CARGO_BUILD_TARGET/release/catcursor.exe"
+          $deps
+          if ($LASTEXITCODE -ne 0 -or $deps -match '(VCRUNTIME|MSVCP|CONCRT)\d+.*\.dll') {
+            throw "Cannot verify a standalone Windows executable"
+          }
+      - name: Stage the executable and pet pack skill
         if: inputs.release_tag
         run: |
+          Copy-Item -LiteralPath "target/$env:CARGO_BUILD_TARGET/release/catcursor.exe" -Destination target/release/catcursor.exe
           Copy-Item -LiteralPath .agents/skills/catcursor-pet-pack -Destination target/release/catcursor-pet-pack -Recurse
       - name: Upload tested Windows build
         if: inputs.release_tag
