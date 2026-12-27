@@ -207,7 +207,7 @@ impl Engine {
                 ..pose
             };
             let mut sprite = match &self.photo {
-                Some(pet) => art::photo_cursor(&pet.frames, sample, side),
+                Some(pet) => art::photo_cursor(pet.frames_for(sample.action), sample, side),
                 None => art::cursor_with_lens(settings.theme, sample, side, key.lens),
             };
             sprite.id = self.serial;

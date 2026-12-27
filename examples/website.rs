@@ -51,7 +51,7 @@ fn encode(name: &str, sheet: RgbaImage) -> io::Result<()> {
 
 // Use a fresh preview library so validation never touches the user's pets.
 #[test]
-#[ignore = "set CATCURSOR_TEST_PACK to a .catpet file downloaded by the browser"]
+#[ignore = "set CATCURSOR_TEST_PACK to a .catpet file produced by the skill"]
 fn import_website_pack() {
     use catcursor::Shared;
     let path = std::env::var_os("CATCURSOR_TEST_PACK").expect("set CATCURSOR_TEST_PACK");

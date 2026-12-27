@@ -197,3 +197,58 @@ fn damaged_pack_does_not_reset_other_preferences() {
     assert_eq!(s.settings().size, 102);
     assert!(!s.settings().enabled);
 }
+
+#[test]
+fn action_pack_routes_both_preview_and_pointer_without_leaking_other_tracks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data = json!({"format": 2,"name":"花卷","id":"huajuan",
+        "frames": [frame(32,[251,1,3,255]),frame(32,[252,1,3,255]),
+                   frame(32,[1,251,3,255]),frame(32,[1,252,3,255]),
+                   frame(32,[1,3,251,255]),frame(32,[1,3,252,255])],
+        "actions":[{"action":"idle","count":2},{"action":"walk","count":2},
+                   {"action":"sleep","count":2}]});
+    let path = tmp.path().join("action.catpet");
+    let prefs = tmp.path().join("settings.json");
+    fs::write(&path, data.to_string()).unwrap();
+    let store = Shared::open(Some(prefs.clone()));
+    store.import_pack(&path).unwrap();
+    store.flush(true);
+    let store = Shared::open(Some(prefs));
+    let pet = store.snapshot().1;
+    assert_eq!(pet.name, "花卷");
+    assert_eq!(pet.avatar(120).get_pixel(60, 60).0, [251, 1, 3, 255]);
+    for (action, expected) in [
+        (Action::Idle, [252, 1, 3, 255]),
+        (Action::Stretch, [252, 1, 3, 255]),
+        (Action::Walk, [1, 252, 3, 255]),
+        (Action::Run, [1, 252, 3, 255]),
+        (Action::Sleep, [1, 3, 252, 255]),
+        (Action::LieDown, [1, 3, 252, 255]),
+    ] {
+        let pose = Pose::new(action, 0, 0.65);
+        let preview = pet.inspect(pose, 200, false);
+        assert_eq!(preview.get_pixel(89, 95).0, expected);
+        let cursor = crate::art::photo_cursor(pet.frames_for(action), pose, 200);
+        assert!(cursor.pixels.as_chunks::<4>().0.contains(&expected));
+    }
+    // Reject untrusted or ambiguous layouts before decoding any pixels.
+    for bad in [
+        json!([]),
+        json!([{"action":"idle","count":6}]),
+        json!([{"action":"idle","count":4},{"action":"idle","count":2}]),
+        json!([{"action":"idle","count":4},{"action":"roll","count":3}]),
+        json!([{"action":"run","count":2},{"action":"idle","count":4}]),
+        json!([{"action":"idle","count":4},{"action":"dance","count":2}]),
+        json!([{"action":"idle","count":1},{"action":"run","count":5}]),
+        json!([{"action":"idle","count":2},{"action":"sleep","count":u64::MAX}]),
+    ] {
+        let mut doc = data.clone();
+        doc["actions"] = bad;
+        fs::write(&path, doc.to_string()).unwrap();
+        assert!(Shared::new(true).import_pack(&path).is_err());
+    }
+    let mut doc = data;
+    doc["format"] = json!(1);
+    fs::write(&path, doc.to_string()).unwrap();
+    assert!(Shared::new(true).import_pack(&path).is_err());
+}

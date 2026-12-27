@@ -16,7 +16,7 @@
 }
 * { box-sizing: border-box }
 html { scroll-behavior: smooth }
-body, h1, h2, p, blockquote { margin: 0 }
+body, h1, h2, p { margin: 0 }
 ::selection { color: #27180e; background: #efccaf }
 button, input { border: 0; background: none; color: inherit; font: inherit; padding: 0 }
 a, button, summary { cursor: pointer; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
@@ -27,7 +27,7 @@ button, a, input { transition: color .2s, background-color .2s, border-color .2s
 .sr, .symbols { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .wrap { width: calc(100% - 2 * var(--gutter)); max-width: 1536px; margin-inline: auto }
 .icon { display: block; width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none }
-.btn, .link, .brand, .github, .try, .round, .sample-file, #show-film { display: inline-flex; align-items: center; justify-content: center; gap: .65em; white-space: nowrap; font-weight: 500 }
+.btn, .link, .brand, .github, .try, .round, #show-film { display: inline-flex; align-items: center; justify-content: center; gap: .65em; white-space: nowrap; font-weight: 500 }
 .btn, .try { min-height: 48px; border: 1px solid #b7a899; padding: 0 1.55em; border-radius: 40px }
 .btn:hover, .try:hover { background: #f4ece2; border-color: var(--clay); color: var(--clay) }
 .primary { background: var(--ink); color: white; border-color: transparent }
@@ -35,7 +35,7 @@ button, a, input { transition: color .2s, background-color .2s, border-color .2s
 .link { color: var(--clay); gap: .3em }
 .link .icon { width: 1.05em; transition: transform .25s var(--ease) }
 .link:hover .icon { transform: translateX(3px) }
-.link:hover, .version a:hover, .faq p a, .faq p button, .sample-file:hover, #film a { text-decoration: underline; text-underline-offset: .25em }
+.link:hover, .version a:hover, .faq p a, .faq p button, #film a { text-decoration: underline; text-underline-offset: .25em }
 .round { border-radius: 50%; background: #fffcf5e0; width: 44px; height: 44px; font-size: 17px; backdrop-filter: blur(12px) }
 .round:hover, .round[aria-pressed=true] { background: var(--ink); color: white }
 
@@ -120,29 +120,37 @@ h1 span, h2 em { color: var(--clay); font-style: normal }
 h2 { font-size: clamp(28px, 3.1vw, 54px); letter-spacing: -.045em; line-height: 1.4 }
 .instructions > p, .answers p { line-height: 1.95; font-size: 16px; color: var(--subtle) }
 .instructions > p { margin: 1.1em 0 1.8em }
-.prompt-box [role=group] { display: flex; gap: 2em; border-bottom: 1px solid var(--rule) }
-.prompt-box button { padding-block: .8em; color: var(--subtle); margin-bottom: -1px; border-bottom: 2px solid transparent }
-.prompt-box button[aria-pressed=true] { color: var(--clay); font-weight: 600; border-color: currentColor }
-.prompt-box button:hover { color: var(--clay) }
-blockquote { font-size: 16px; line-height: 1.95; margin-block: 1.25em 1.9em; min-height: 5.85em; text-wrap: pretty }
-.tools, .field { display: flex; align-items: center; gap: 28px }
-.workbench { overflow: hidden; border-radius: 20px; background: #fffefa; border: 1px solid var(--rule) }
-.workbench.visible, .answers.visible { animation: arrive .65s var(--ease) both }
-.sample { background: radial-gradient(ellipse at 40% 52%, #fffaf1a8, transparent 64%), linear-gradient(132deg, #ebe0ce, #f5e9d9 36%, #ede2d0 45%, #f8efe1 76%, #f0e4d2); display: grid; justify-items: center; align-content: center; padding: 1em; min-height: clamp(228px, 19.5vw, 340px) }
-#preview { display: grid; place-items: center; border-radius: 18px }
-.bunny { display: block; width: clamp(155px, 12.8vw, 226px); aspect-ratio: 1; filter: drop-shadow(0 6px 5px #65432020) }
-.bunny.personal { width: clamp(135px, 11.8vw, 200px); margin-bottom: 12px }
-.bunny canvas, .puppet canvas { display: block; width: 100%; height: 100%; object-fit: contain }
-.puppet:not(.custom) canvas { display: none }
-.sample-file, #file-info { font-size: 14px; line-height: 36px; color: #594a40 }
-#maker { padding: clamp(22px, 2.2vw, 40px) }
-.field { gap: 12px }
-#choose, #name { border-radius: 10px; height: 48px }
-#choose { padding-inline: 1em }
-#name { flex: 1; min-width: 0; border: 1px solid #d1c6ba; padding: 0 1em }
-#name::placeholder { color: #776d63 }
-#guidance { margin: .9em 0 1.5em; font-size: 14px; line-height: 1.65; color: var(--subtle) }
-#guidance.error { color: #a92712 }
+.chat-steps { padding: 0; list-style: none; counter-reset: step; margin: 26px 0 30px; color: #51473e; line-height: 1.8; font-size: clamp(15px,1.13vw,18px) }
+.chat-steps li { position: relative; padding-left: 2.45em; counter-increment: step; margin-block: 1em }
+.chat-steps li::before { content: counter(step); position: absolute; top: .15em; left: 0; font-size: .85em; font-weight: 600; border: 1px solid #d4b19c; width: 1.8em; height: 1.8em; border-radius: 50%; color: #964327; display: grid; place-items: center }
+.chat-steps a { color: var(--clay); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; white-space: nowrap }
+.chat-steps .icon { display: inline-block; vertical-align: -.15em; width: 1em; height: 1em }
+.tools { display: flex; gap: 24px; align-items: center; flex-wrap: wrap }
+.instructions .requirements { font-size: 14px; margin: 1.4em 0 0; line-height: 1.7; max-width: 35em }
+.conversation { padding: 16px clamp(16px,2.2vw,36px) 24px; background: #fff; border: 1px solid var(--rule); border-radius: 22px; font-size: clamp(14px,1.03vw,17px); color: #24211f; max-width: 610px; width: 100%; justify-self: center }
+.conversation.visible, .answers.visible { animation: arrive .65s var(--ease) both }
+.chat-heading { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #eeeae4 }
+.chat-heading strong { font-size: 1.25em; letter-spacing: -.03em }
+.chat-heading span { color: var(--subtle); font-size: .9em }
+#chat-toggle { margin-left: auto; font-size: 14px; height: 38px; width: 38px; border: 1px solid var(--rule) }
+.thread { margin-top: 20px; display: grid; gap: 9px; min-width: 0 }
+.photos { display: flex; justify-content: flex-end; gap: 7px; min-width: 0 }
+.photos img { width: min(26%, 98px); aspect-ratio: 1; object-fit: cover; border-radius: 11px; min-width: 0 }
+.photos img:first-child { object-position: 100% 50% }
+.attachment, .chat-file { display: flex; align-items: center; gap: 7px; font-size: .92em; padding: .5em .8em; width: fit-content; border-radius: 10px; border: 1px solid var(--rule) }
+.attachment { justify-self: end }
+.question { border-radius: 18px 4px 18px 18px; padding: 12px 17px; line-height: 1.65; max-width: 92%; justify-self: end; background: #f3f2f0 }
+.chat-answer { margin-top: 8px; display: grid; gap: 8px; line-height: 1.6 }
+.sample-moves { display: flex; justify-content: space-between; gap: .5em; color: var(--subtle); font-size: .9em }
+.sample-moves span { width: min(23%,96px); text-align: center }
+.sample-moves span::before { content: ""; display: block; width: 100%; aspect-ratio: 1; background-image: var(--cat); background-position: var(--pose); background-size: 400% 800%; background-repeat: no-repeat }
+.sample-moves span, .chat-file, .attachment, .question { transition: opacity .3s, transform .3s }
+.thread .pending { opacity: 0; transform: translateY(6px) }
+.chat-file { color: #30302e; font-weight: 600; border-color: #d8e2db; background: #f4f9f6 }
+.chat-file .icon { color: #2e6944 }
+#tutorial { margin: 20px auto 0; padding-block: 6px; display: flex; justify-content: center }
+@media (max-width: 420px) { .chat-steps { margin: 18px 0 22px } .chat-steps li { margin-block: .68em } .question { max-width: 100% } .conversation { padding: 12px 14px 15px } }
+
 
 /* Frequently asked questions */
 .faq { background: #f3efe8 }
@@ -184,7 +192,6 @@ dialog[open] { animation: fade .3s var(--ease) }
 .game-head > *, .actions { border: 1px solid #ffffff9e; box-shadow: 0 3px 22px #613e1b10 }
 .switcher, .actions { background: var(--paper); padding: 10px 15px; border-radius: 44px; gap: 17px }
 .switcher button { --size: 44px }
-.switcher [data-pet=custom] img { object-fit: contain }
 .actions { position: absolute; bottom: max(32px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 7px; gap: 3px }
 .actions button { padding: .8em 1.35em; border-radius: 36px; white-space: nowrap }
 .actions button:hover { background: #eee6da }
@@ -197,7 +204,6 @@ dialog[open] { animation: fade .3s var(--ease) }
 .follower { position: absolute; top: 0; left: 0; will-change: transform }
 .follower i { position: absolute; top: -4px; left: -4px; background: white; width: 9px; height: 9px; border-radius: 50%; border: 2px solid; box-shadow: 0 1px 3px #291d1244 }
 .puppet { --size: clamp(110px, 13vw, 176px); position: absolute; width: var(--size); height: var(--size); background-size: 1600% 1400%; transform-origin: center; filter: drop-shadow(0 6px 4px #62402022) }
-.puppet.sleep::before { content: "Z z"; position: absolute; top: -14%; left: 64%; transform: rotate(-15deg); font-size: 18px }
 .ripple { position: absolute; border-radius: 50%; border: 2px solid var(--clay); width: 35px; height: 35px; animation: ripple .45s ease-out forwards }
 @keyframes ripple { from { transform: translate(-50%,-50%) scale(.25) } to { transform: translate(-50%,-50%) scale(2.5); opacity: 0 } }
 
@@ -207,7 +213,7 @@ dialog[open] { animation: fade .3s var(--ease) }
   .pet-picker { gap: 2.8vw }
   .pet-picker > * { gap: 11px }
   .creator { gap: 6% }
-  .instructions > p, blockquote, .answers p { font-size: 15px }
+  .instructions > p, .answers p { font-size: 15px }
   .tools { gap: 20px; font-size: 15px }
 }
 @media (max-width: 940px) {
@@ -276,16 +282,9 @@ dialog[open] { animation: fade .3s var(--ease) }
   .creator { max-width: 510px }
   h2, .creator h2 { font-size: clamp(23px, 6.7vw, 36px) }
   .instructions > p { margin: 12px 0 16px }
-  .instructions > p, blockquote, .answers p, .prompt-box button { font-size: 14px }
-  blockquote { margin: 1.1em 0 1.5em }
+  .instructions > p, .answers p { font-size: 14px }
   .tools { gap: 22px; font-size: 14px }
-  .btn, #choose, #name { min-height: 44px; height: 44px }
-  .sample { min-height: 165px; padding: 8px }
-  .bunny { width: 122px }
-  .bunny.personal { width: 110px }
-  #maker { padding: 18px }
-  #choose { font-size: 14px }
-  #guidance { font-size: 13px }
+  .btn { min-height: 44px; height: 44px }
   .faq-heading { display: flex; justify-content: space-between; align-items: center }
   .faq-heading .link { margin: 0; font-size: 14px }
   .faq .wrap { gap: 22px }
@@ -307,7 +306,6 @@ dialog[open] { animation: fade .3s var(--ease) }
   .copy { padding-top: 22px }
   .copy p { font-size: 12.5px }
   .cta { gap: 18px; margin-top: 14px }
-  #maker { padding: 14px }
   .tools, footer { gap: 12px }
   footer .brand { font-size: 15px }
   .actions button { padding: 0 9px }
@@ -324,6 +322,7 @@ body.paused .runner, body.paused .runner > * { animation-play-state: paused }
 body.paused .scenery img { transition: none }
 body.paused .copy, body.paused .visible { animation: none }
 @media (prefers-reduced-motion: reduce) {
+  .thread * { transition: none !important }
   html { scroll-behavior: auto }
   *, *::before, *::after { transition: none !important }
   dialog[open], .ripple, .copy, .visible { animation-duration: .01s !important }

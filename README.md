@@ -48,7 +48,7 @@
 
 用浏览器打开 [website/index.html](website/index.html) 即可换宠物、点击大图试用光标，或观看 24 秒宣传片。网页模拟预设的 14 种动作，不更改系统光标。下载按钮指向 Windows 11 x64 正式版便携包。
 
-在「ChatGPT 自制」区选择照片或文字提示词，复制到 ChatGPT 生成透明图片。保存图片后，回到网页选择图片、取名、试用并导出 `.catpet`。网页在本机处理图片，不会自动发送给 ChatGPT。也可以直接下载小兔「奶芙」的 24 帧示例包。
+在「ChatGPT 定制」区可观看 32 秒教程，下载技能包并复制示例指令。网页会用示例照片演示聊天过程，不收集照片，也不负责生成或导出宠物包。
 
 [官网打包、测试和部署说明](docs/website.md)
 
@@ -56,15 +56,16 @@
 
 - **导入**　点击「我的宠物」右侧的加号，选择一个 `.catpet` 文件。导入后会自动选中它。超过四只时用左右箭头翻页，也可以在托盘切换。
 - **删除**　选中宠物，点击垃圾桶并确认。删除自制宠物只移除应用保存的副本，原文件保留。预设可以用回转箭头恢复，也可以单独导入便携版 `pets` 目录里的文件。至少保留一只宠物。
-- **自己制作**　便携版 ZIP 和源码均附带 [catcursor-pet-pack 技能](.agents/skills/catcursor-pet-pack/SKILL.md)。将整个技能目录放进助手的技能目录，提供图片并告诉它「请把这几张图按顺序做成名叫奶糖的宠物光标包」。也可以在技能目录直接运行下面的命令。
+### 用自家宠物的照片制作动作包
 
-```powershell
-python -m pip install "Pillow>=10"
-python -X utf8 scripts/pack.py --name 奶糖 --output 奶糖.catpet 01.png 02.png
-python -X utf8 scripts/pack.py --verify 奶糖.catpet
-```
+1. 从[官网定制区](https://zuozishi.github.io/CatCursor/#create)或[本项目](website/media/catcursor-pet-pack.zip)获取 `catcursor-pet-pack.zip`。在支持图片生成和文件处理的 ChatGPT 会话中附上技能包和同一只宠物的多张生活照。也可将技能文件夹放入 iAntigravity 的技能目录后使用。
+2. 把下面的话换成自己宠物的名字和想要的动作，连同照片发给助手。
 
-支持单张 PNG、JPEG、GIF、WebP 和多张顺序帧。建议使用透明背景、朝右的素材。单张图片会随动作移动并显示特效，多帧按动作周期循环播放。预设使用矢量骨架，自制图片不会自动生成四肢动作。详见[资源包格式和限制](docs/pet-packs.md)。
+   > 请按附件里的技能，参考这几张生活照，用 imagegen 给花卷画眨眼、走路、拍爪、睡觉等 8 组动作，每组 4 帧。请打包成 .catpet 发给我，并附动作预览。
+
+3. 在聊天中检查各组预览，下载 `花卷.catpet`。在动作版中打开「我的宠物」旁的加号，选择这个文件。
+
+[制作技能](.agents/skills/catcursor-pet-pack/SKILL.md)调用 imagegen 绘制透明帧，再用脚本切分图集并验证动作表。支持动作包 v2 的客户端可按操作换帧组，兼容旧包。v0.6.0 仅能播放单组 v1 动画。详见[资源包格式和限制](docs/pet-packs.md)。
 
 ## 检查更新
 

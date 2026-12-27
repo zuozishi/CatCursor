@@ -1,11 +1,8 @@
 """Exercise the static website in headless Edge. Run from the repository root."""
 import argparse
 import hashlib
-import json
-import subprocess
-import sys
+import zipfile
 from pathlib import Path
-from urllib.parse import urljoin
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -156,103 +153,50 @@ def touch_drag_and_exit(page):
     print("触控拖动后轻点一次即可退出")
 
 
-def verify_frames(page):
-    # Sample and personal PNGs should stay visible at each frame boundary.
-    page.wait_for_function("document.querySelector('.puppet canvas')?.currentFrame")
-    assert page.evaluate("""async () => {
-        const canvas = document.querySelector('.puppet canvas');
-        const frames = artwork.length ? artwork : sampleFrames;
-        // Reproduce a frame scheduled just before a pointer event.
-        perform('paw');
-        cancelAnimationFrame(frameId);
-        render(start - 2);
-        if (canvas.currentFrame !== frames[0].image) return false;
-        for (let i = 0; i < frames.length; i++) {
-            showArtwork(puppet, i);
-            const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
-            if (canvas.currentFrame !== frames[i].image ||
-                !pixels.data.some((v,j) => j % 4 === 3 && v > 0)) return false;
-            await new Promise(requestAnimationFrame);
-        }
-        return true;
-    }""")
-
-
-def pack(page, out):
+def tutorial(page, out):
     page.locator(".add").click()
     page.wait_for_function("location.hash === '#create'")
-    page.locator("#copy-prompt").click()
-    expect(page.locator("#copy-status")).to_have_text("已复制")
-    page.locator("[data-prompt=describe]").click()
-    expect(page.locator("#prompt")).to_contain_text("奶芙")
-    page.locator("#copy-prompt").click()
-    expect(page.locator("#copy-status")).to_have_text("已复制")
-    page.locator("[data-prompt=photo]").click()
-    expect(page.locator("#prompt")).to_contain_text("照片")
+    chat = page.locator(".conversation")
+    assert not page.locator("input[type=file], #maker, #trial, .sample-file").count()
+    expect(chat.locator(".photos img")).to_have_count(3)
+    expect(page.locator("#prompt")).to_contain_text("imagegen")
+    expect(page.locator("#prompt")).to_contain_text(".catpet")
+    expect(chat).to_have_attribute("data-phase", "draw", timeout=7000)
+    first = page.locator(".sample-moves span").first
+    start = first.get_attribute("style")
+    page.wait_for_timeout(260)
+    assert start != first.get_attribute("style")
+    expect(chat).to_have_attribute("data-phase", "download", timeout=7000)
+    page.locator("#chat-toggle").click()
     page.wait_for_timeout(500)
-    page.screenshot(path=out / "create.png")
-    with page.expect_download() as event:
-        page.locator(".sample-file").click()
-    assert event.value.suggested_filename == "奶芙.catpet"
-    event.value.save_as(out / "奶芙.catpet")
-    assert hashlib.sha256(event.value.path().read_bytes()).hexdigest() == (
-        "7b9383c0d4189d186c175a8b3605ff523092839966f9f3911b4dcccd21b52e07"
-    )
-    page.locator("#trial").click()
-    expect(page.locator(".puppet")).to_have_class("puppet custom")
-    verify_frames(page)
-    page.keyboard.press("Escape")
-    submit = page.locator("#maker [type=submit]")
-    submit.click()
-    expect(page.locator("#guidance")).to_have_class("error")
-    picker = page.locator("#file")
-    picker.set_input_files({"name": "broken.png", "mimeType": "image/png", "buffer": b"oops"})
-    expect(page.locator("#guidance")).to_contain_text("无法打开")
-    art = ROOT / "website/art"
-    picker.set_input_files([art / "erbao-face.webp"] * 33)
-    expect(page.locator("#guidance")).to_contain_text("最多选择")
-    for n, name in [(1, "团子"), (2, "棉花糖")]:
-        inputs = [
-            {"name": label, "mimeType": "image/webp", "buffer": (art / f"{key}-face.webp").read_bytes()}
-            for label, key in [("10.webp", "sanbao"), ("02.webp", "erbao")][:n]
-        ]
-        picker.set_input_files(inputs)
-        expect(page.locator("#file-info")).to_contain_text("单图" if n == 1 else "2 帧")
-        for bad in ["  ", "大黄", "x" * 17]:
-            page.fill("#name", bad)
-            submit.click()
-            expect(page.locator("#guidance")).to_have_class("error")
-        page.fill("#name", name)
-        page.locator("#trial").click()
-        expect(page.locator(".puppet")).to_have_class("puppet custom")
-        verify_frames(page)
-        page.mouse.move(760, 512)
-        page.wait_for_timeout(500)
-        page.screenshot(path=out / f"custom-{n}.png")
-        page.keyboard.press("Escape")
-        with page.expect_download() as event:
-            submit.click()
-        dest = out / f"{name}.catpet"
-        event.value.save_as(dest)
-        assert event.value.suggested_filename == dest.name
-        info = json.loads(dest.read_text(encoding="utf-8"))
-        assert len(info["frames"]) == n and info["name"] == name
-        if n == 1:
-            single = info["frames"][0]
-        else:
-            assert info["frames"][1] == single  # 02 sorts before 10.
-        subprocess.run([sys.executable, "-X", "utf8", VERIFY, "--verify", dest], check=True)
-    print("提示词、示例下载、错误输入、单图及序列帧预览和导出通过")
-
-
-def check_local_processing(requests, page_url):
-    # Navigating to #create can make Edge request the favicon again on HTTPS.
-    # Accept only the exact, bodyless icon read, never a query or upload.
-    icon = urljoin(page_url, "art/logo.svg")
-    for request in requests:
-        if request.url.startswith(("http:", "https:")):
-            assert (request.method == "GET" and request.url == icon
-                    and request.post_data_buffer is None), "制作宠物时产生了非预期网络请求"
+    page.screenshot(path=out / "chat.png")
+    assert page.evaluate("""async () => {
+      const image = new Image();
+      image.src = asset('art/huajuan-actions.webp');
+      await Promise.all([image.decode(), ...[...document.querySelectorAll('.photos img')].map(e=>e.decode())]);
+      return image.naturalWidth === 600 && image.naturalHeight === 1200;
+    }""")
+    assert not chat.locator(".chat-file").evaluate("e => e.closest('a,button')")
+    # Isolate the copy test from the desktop clipboard.
+    page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{async writeText(v){window.copied=v}}})")
+    page.locator("#copy-prompt").click()
+    assert page.evaluate("window.copied") == page.inner_text("#prompt")
+    assert page.locator(".tools a").get_attribute("href") == "https://chatgpt.com/"
+    with page.expect_download() as evt:
+        page.locator("#skill").click()
+    assert evt.value.suggested_filename == "catcursor-pet-pack.zip"
+    with zipfile.ZipFile(evt.value.path()) as z:
+        for name, source in [("SKILL.md", VERIFY.parent.parent / "SKILL.md"), ("scripts/pack.py", VERIFY)]:
+            assert z.read("catcursor-pet-pack/"+name).decode() == source.read_text(encoding="utf8")
+    page.locator("#tutorial").click()
+    page.wait_for_function("document.querySelector('video').currentTime > .15")
+    assert page.evaluate("video.duration === 32 && video.videoWidth === 720 && video.videoHeight === 1280")
+    page.evaluate("video.currentTime=30.9")
+    page.wait_for_function("video.ended")
+    page.locator("#film .exit").click()
+    page.locator("#chat-toggle").click()
+    expect(chat).to_have_attribute("data-phase", "attach")
+    print("对话动画、复制、技能 ZIP、动作图集和 32 秒教程通过")
 
 
 def check(browser, args):
@@ -279,8 +223,8 @@ def check(browser, args):
     playground(page, out)
     film(page, False)
     requests.clear()
-    pack(page, out)
-    check_local_processing(requests, page.url)
+    tutorial(page, out)
+    assert all(r.method == "GET" and r.post_data_buffer is None for r in requests)
     for summary in page.locator("summary").all():
         summary.click()
         assert summary.evaluate("s => s.parentElement.open")
@@ -288,11 +232,11 @@ def check(browser, args):
     if not args.skip_download:
         with page.expect_download(timeout=60000) as download:
             page.locator(".download").click(timeout=60000)
-        assert download.value.suggested_filename == ZIP
+        assert download.value.suggested_filename == (args.preview.name if args.preview else ZIP)
         data = download.value.path().read_bytes()
         checksum = hashlib.sha256(data).hexdigest()
-        assert checksum == SHA256, checksum
-        print(f"下载 {ZIP} · {len(data)} 字节 · SHA-256 {checksum}")
+        assert checksum == (hashlib.sha256(args.preview.read_bytes()).hexdigest() if args.preview else SHA256), checksum
+        print(f"下载 {download.value.suggested_filename} · {len(data)} 字节 · SHA-256 {checksum}")
     page.close()
     requests.clear()
 
@@ -312,10 +256,14 @@ def check(browser, args):
     touch_drag_and_exit(mobile)
     film(mobile, True)
     mobile.tap(".copy p a")
-    expect(mobile.locator("#choose")).to_be_in_viewport()
-    mobile.tap("#trial")
-    verify_frames(mobile)
-    mobile.tap("#playground .exit")
+    expect(mobile.locator("#skill")).to_be_in_viewport()
+    expect(mobile.locator(".conversation")).to_have_attribute("data-phase", "download")
+    mobile.locator(".conversation").scroll_into_view_if_needed()
+    mobile.screenshot(path=out / "chat-mobile.png")
+    mobile.tap("#chat-toggle")
+    expect(mobile.locator(".conversation")).to_have_attribute("data-phase", "attach")
+    mobile.tap("#chat-toggle")
+    expect(mobile.locator(".conversation")).to_have_attribute("data-phase", "download")
     for w, h in [(320, 640), (390, 844), (768, 1024), (900, 600), (1024, 768), (1366, 768), (1920, 1080)]:
         mobile.set_viewport_size({"width": w, "height": h})
         assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
@@ -330,6 +278,7 @@ if __name__ == "__main__":
     parser.add_argument("--url", default=(ROOT / "website/index.html").as_uri())
     parser.add_argument("--output", type=Path, default=ROOT / "target/review/website")
     parser.add_argument("--skip-download", action="store_true")
+    parser.add_argument("--preview", type=Path, help="核对本地预览包文件名及哈希")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
