@@ -16,6 +16,23 @@ cargo build --release --locked
 
 [Windows 工作流](../.github/workflows/ci.yml)在推送到 `main` 或发起拉取请求时运行这些检查，也可手动触发。交互式桌面检查需在本地单独运行。
 
+## 发布 GitHub Release
+
+[发布工作流](../.github/workflows/release.yml)由版本标签触发。先将版本号写入 `Cargo.toml`，同步 `Cargo.lock`，再将改动和工作流一起提交并推送到 GitHub。普通分支推送不会发布版本。
+
+确认当前提交可以发布后，在仓库根目录创建并推送对应标签。以下示例适用于 `0.5.0`，假设 GitHub 远程名为 `origin`。
+
+```powershell
+git tag -a v0.5.0 -m "CatCursor v0.5.0"
+git push origin refs/tags/v0.5.0
+```
+
+- 标签必须是小写 `v` 加完整的 Cargo 版本。发布候选版如 `v0.6.0-rc.1` 对应 `0.6.0-rc.1`，会标记为预发布版，保留现有的 Latest 版本。
+- 流水线复用 Windows CI。检查、测试和构建全部通过后，发布任务会再次核对远程标签指向的提交，再通过 [GitHub CLI](https://cli.github.com/manual/gh_release_create) 创建 Release 并自动生成更新说明。流水线使用内置的 `GITHUB_TOKEN`，仅发布任务需要 `contents: write` 权限。
+- 以 `v0.5.0` 为例，附件包括 `CatCursor.exe`、包含程序与 `LICENSE` 的 `CatCursor-v0.5.0-windows-x64.zip` 和校验清单 `SHA256SUMS.txt`。可用 `Get-FileHash .\CatCursor.exe -Algorithm SHA256` 与清单核对。
+
+在 **Actions → GitHub Release** 查看运行结果。临时错误可重跑失败的任务。已发布的版本不会被覆盖，修改代码后请使用新版本号和新标签。
+
 ## 代码结构
 
 | 入口 | 职责 |
