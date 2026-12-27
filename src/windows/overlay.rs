@@ -14,8 +14,6 @@ use windows_sys::{
     core::w,
 };
 
-use crate::Sprite;
-
 unsafe extern "system" fn window_proc(
     hwnd: HWND,
     message: u32,
@@ -37,12 +35,16 @@ pub(super) struct Overlay {
 }
 
 impl Overlay {
-    pub fn new() -> io::Result<Self> {
+    pub fn new(owner: HWND) -> io::Result<Self> {
         unsafe {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(window_proc),
                 hInstance: GetModuleHandleW(null()),
-                lpszClassName: w!("CatCursor.Overlay"),
+                lpszClassName: if owner.is_null() {
+                    w!("CatCursor.Overlay")
+                } else {
+                    w!("CatCursor.Click")
+                },
                 ..Default::default()
             };
             if RegisterClassW(&class) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS {
@@ -61,7 +63,7 @@ impl Overlay {
                 0,
                 1,
                 1,
-                null_mut(),
+                owner,
                 null_mut(),
                 class.hInstance,
                 null(),
@@ -86,13 +88,22 @@ impl Overlay {
         }
     }
 
-    pub fn present(&mut self, x: i32, y: i32, sprite: &Sprite) -> io::Result<()> {
+    pub fn present(
+        &mut self,
+        x: i32,
+        y: i32,
+        key: Option<u64>,
+        (width, height): (u32, u32),
+        pixels: &[u8],
+    ) -> io::Result<()> {
         // Keep desktop coordinates signed for monitors left of/above the primary.
-        let same = self.frame.is_some_and(|(id, _, _)| id == sprite.id);
+        // A transient click image has no cache key and is always uploaded.
+        let same = self.frame.is_some_and(|(id, _, _)| Some(id) == key);
+        let frame = (key.unwrap_or_default(), x, y);
         if !same {
             let size = SIZE {
-                cx: sprite.width as i32,
-                cy: sprite.height as i32,
+                cx: width as i32,
+                cy: height as i32,
             };
             if self
                 .dib
@@ -102,7 +113,7 @@ impl Overlay {
                 self.dib = Some(Dib::new(size)?);
             }
             let dib = self.dib.as_mut().unwrap();
-            dib.copy(&sprite.pixels)?;
+            dib.copy(pixels)?;
             let blend = BLENDFUNCTION {
                 BlendOp: AC_SRC_OVER as u8,
                 BlendFlags: 0,
@@ -128,7 +139,7 @@ impl Overlay {
         }
         // Most movement samples only need a position update. Renew z-order
         // periodically as other topmost windows (e.g. menus) come and go.
-        let moved = same && self.frame != Some((sprite.id, x, y));
+        let moved = same && self.frame != Some(frame);
         if self.frame.is_none() || moved || self.raised.elapsed() >= Duration::from_millis(300) {
             let ok = unsafe {
                 SetWindowPos(
@@ -146,7 +157,7 @@ impl Overlay {
             }
             self.raised = Instant::now();
         }
-        self.frame = Some((sprite.id, x, y));
+        self.frame = Some(frame);
         Ok(())
     }
 }
@@ -171,10 +182,14 @@ struct Dib {
 // Draw the cursor resource alone. Gray lets the recognizer distinguish
 // transparent holes from both light and dark strokes, including AND/XOR cursors.
 pub(super) fn cursor_values(cursor: HCURSOR, size: SIZE) -> Option<Vec<u8>> {
+    cursor_values_on(cursor, size, 128)
+}
+
+pub(super) fn cursor_values_on(cursor: HCURSOR, size: SIZE, background: u8) -> Option<Vec<u8>> {
     let dib = Dib::new(size).ok()?;
     let count = (size.cx * size.cy) as usize;
     unsafe {
-        dib.bits.write_bytes(128, count * 4);
+        dib.bits.write_bytes(background, count * 4);
         if DrawIconEx(
             dib.dc,
             0,

@@ -6,6 +6,7 @@ mod effects;
 mod ink;
 mod photo;
 pub(crate) use photo::{photo_avatar, photo_cursor, photo_preview};
+pub mod pointer;
 mod resize;
 mod roll;
 mod tools;
@@ -28,12 +29,21 @@ pub fn avatar(theme: Theme, side: u32) -> RgbaImage {
     RgbaImage::from_raw(side, side, d.finish().take_demultiplied()).unwrap()
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum View {
+    Desktop,
+    Settings,
+    Export,
+}
+
+// Website sprite sheets and video exports supply their own pointer effects.
 pub fn preview(theme: Theme, pose: Pose, side: u32) -> RgbaImage {
-    inspect(theme, pose, side, false)
+    let d = draw(theme, pose, side, View::Export, false, 0);
+    RgbaImage::from_raw(side, side, d.finish().take_demultiplied()).unwrap()
 }
 
 pub fn inspect(theme: Theme, pose: Pose, side: u32, guides: bool) -> RgbaImage {
-    let d = draw(theme, pose, side, true, guides, 0);
+    let d = draw(theme, pose, side, View::Settings, guides, 0);
     RgbaImage::from_raw(side, side, d.finish().take_demultiplied()).unwrap()
 }
 
@@ -42,7 +52,7 @@ pub fn cursor(theme: Theme, pose: Pose, side: u32) -> Sprite {
 }
 
 pub(crate) fn cursor_with_lens(theme: Theme, pose: Pose, side: u32, lens: u16) -> Sprite {
-    let d = draw(theme, pose, side, false, false, lens);
+    let d = draw(theme, pose, side, View::Desktop, false, lens);
     Sprite {
         action: pose.action,
         width: side,
@@ -54,9 +64,10 @@ pub(crate) fn cursor_with_lens(theme: Theme, pose: Pose, side: u32, lens: u16) -
     }
 }
 
-fn draw(theme: Theme, pose: Pose, side: u32, preview: bool, guides: bool, lens: u16) -> Ink {
+fn draw(theme: Theme, pose: Pose, side: u32, view: View, guides: bool, lens: u16) -> Ink {
     let mut d = Ink::new(side, 200.);
     d.guides = guides;
+    let preview = view != View::Desktop;
     let cat = Coat::from(theme);
     match pose.action {
         Action::Resize(axis) => resize::draw(&mut d, cat, axis, pose, preview),
@@ -65,7 +76,7 @@ fn draw(theme: Theme, pose: Pose, side: u32, preview: bool, guides: bool, lens: 
         Action::Brush | Action::ZoomIn | Action::ZoomOut => {
             tools::draw(&mut d, cat, pose, preview, lens)
         }
-        _ => puppet(&mut d, cat, pose, preview),
+        _ => puppet(&mut d, cat, pose, view),
     }
     d
 }
@@ -138,7 +149,7 @@ fn tumble(d: &mut Ink, cat: Coat, pose: Pose) {
     }
 }
 
-fn puppet(d: &mut Ink, cat: Coat, pose: Pose, preview: bool) {
+fn puppet(d: &mut Ink, cat: Coat, pose: Pose, view: View) {
     use Action::*;
     let a = pose.action;
     let p = pose.phase;
@@ -416,7 +427,7 @@ fn puppet(d: &mut Ink, cat: Coat, pose: Pose, preview: bool) {
     }
     // In the live overlay the item belongs to the application being dragged
     // from. The preview supplies its own lightweight toy to show the grip.
-    if preview && drag {
+    if view != View::Desktop && drag {
         effects::yarn(d, p);
     }
     for &(a, b, leg) in &raised {
@@ -426,7 +437,11 @@ fn puppet(d: &mut Ink, cat: Coat, pose: Pose, preview: bool) {
         draw_head(d);
     }
     if hit {
-        effects::burst(d, p, target.0, target.1);
+        match view {
+            View::Desktop => {} // The native cursor and click window draw independently.
+            View::Settings => pointer::preview(d, p),
+            View::Export => effects::burst(d, p, target.0, target.1),
+        }
     }
     if flop > 0.58 {
         effects::stars(d, p, head.0, head.1 - 48.);
