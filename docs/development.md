@@ -31,7 +31,7 @@ git push origin refs/tags/v0.5.0
 - 流水线复用 Windows CI。检查、测试和构建全部通过后，发布任务会再次核对远程标签指向的提交，再通过 [GitHub CLI](https://cli.github.com/manual/gh_release_create) 创建 Release 并自动生成更新说明。流水线使用内置的 `GITHUB_TOKEN`，仅发布任务需要 `contents: write` 权限。
 - 以 `v0.5.0` 为例，附件包括 `CatCursor.exe`、包含程序与 `LICENSE` 的 `CatCursor-v0.5.0-windows-x64.zip` 和校验清单 `SHA256SUMS.txt`。可用 `Get-FileHash .\CatCursor.exe -Algorithm SHA256` 与清单核对。
 
-在 **Actions → GitHub Release** 查看运行结果。临时错误可重跑失败的任务。已发布的版本不会被覆盖，修改代码后请使用新版本号和新标签。
+在 **Actions → GitHub Release** 查看运行结果。临时错误可重跑失败的任务。如果修复了发布流程，选择 **Run workflow**，从 `main` 运行并填写已有标签。流水线会检出该标签对应的代码，重新测试和构建。已发布的版本不会被覆盖，修改应用代码后请使用新版本号和新标签。
 
 ## 代码结构
 

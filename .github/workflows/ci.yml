@@ -13,6 +13,8 @@ on:
     outputs:
       artifact_id:
         value: ${{ jobs.check.outputs.artifact_id }}
+      commit:
+        value: ${{ jobs.check.outputs.commit }}
 
 permissions:
   contents: read
@@ -22,9 +24,13 @@ jobs:
     runs-on: windows-latest
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      commit: ${{ steps.checkout.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
+          # A manual release runs the workflow from main but must build the tag.
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || '' }}
           persist-credentials: false
       - name: Check tag against Cargo.toml
         if: inputs.release_tag
