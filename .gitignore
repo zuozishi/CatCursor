@@ -1,0 +1,21 @@
+# Cargo and local distribution files
+/target/
+/dist/
+*.pdb
+*.ilk
+*.log
+
+# Private references, recordings and one-off tools
+/.local/
+/assets/source/
+.env
+.env.*
+!.env.example
+
+# Local editor and OS state
+/.idea/
+/.vs/
+/.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
