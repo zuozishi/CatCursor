@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 480" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="field" x2="0" y2="1">
+      <stop stop-color="#d9f38b"/><stop offset="1" stop-color="#a5df6c"/>
+    </linearGradient>
+    <linearGradient id="hill" x2="0" y2="1">
+      <stop stop-color="#b1e978"/><stop offset="1" stop-color="#7cd695"/>
+    </linearGradient>
+    <g id="tuft">
+      <path d="M-16-9Q-1-7 0 1Q7-12 16-11Q9-2 7 3L-5 5Z"/>
+    </g>
+    <g id="tree">
+      <path fill="#76c9a6" d="M-31-54Q-30-108 0-112Q29-110 33-47Q36-20 0-19Q-33-19-31-54"/>
+      <path fill="#9ee297" d="M-31-54Q-30-105-1-112Q18-111 23-88Q19-53-6-46Q-22-41-31-54"/>
+      <path stroke="#58ae96" stroke-linecap="round" fill="none" stroke-width="6" d="M0 0V-58M-1-31L-14-45M0-39L12-52"/>
+      <path stroke="#c0efa1" stroke-linecap="round" fill="none" stroke-width="6" d="M-19-71q2-13 9-20"/>
+    </g>
+    <g id="daisy">
+      <path d="M-7-7C-24-36 10-38 9-11C29-31 41-2 15 2C39 17 15 34 6 13C4 38-25 30-11 8C-34 19-39-9-7-7" fill="white"/>
+      <ellipse cx="0" cy="1" rx="10" ry="9" fill="#ffba32"/><ellipse cx="-2" cy="-1" rx="7.5" ry="6" fill="#ffde54"/>
+    </g>
+    <g id="petal">
+      <path d="M-8-5Q-21-28-4-23Q0-40 7-21Q26-22 12-6Q28 2 7 6Q4 26-8 7Q-31 9-15-3" fill="currentColor"/>
+      <circle r="6.5" cy="-3" fill="#ffdf55"/>
+    </g>
+    <g id="bush">
+      <path d="M-170 0Q-198-81-123-74Q-109-132-65-108Q-56-174 0-172Q50-170 52-109Q114-138 126-68Q206-85 172 0Z" fill="#50b98b"/>
+      <path d="M-190-32Q-193-104-123-82Q-122-153-64-118Q-56-182 0-179Q51-173 54-118Q118-151 130-80Q172-102 194-46Q98-72 82-50Q73-93 4-68Q-10-128-58-83Q-82-70-101-26Z" fill="#70d38c"/>
+      <path d="M-67-115Q-54-185-1-180Q22-179 34-161Q-21-172-38-107Q-56-116-67-115M45-111Q108-151 126-83Q98-116 60-96Z" fill="#a1e889"/>
+      <g fill="#a1e889"><ellipse cx="-29" cy="-138" rx="7" ry="12" transform="rotate(30 -29 -138)"/><circle cx="-9" cy="-144" r="5"/><use href="#tuft" x="65" y="-70"/></g>
+    </g>
+    <g id="sprig" fill="#46af75">
+      <path d="M-3 22Q-52 32-63-7Q-29-15-3 22M1 21Q-26-29-5-57Q18-38 6 15Q32-35 67-29Q62 12 1 21"/>
+      <path fill="#74cf79" d="M-5 16Q-35-9-27-29Q-5-30-5 16M13 20Q28-6 50 6Q49 21 13 20"/>
+    </g>
+    <g id="dash" fill="#ffffbd">
+      <ellipse rx="12" ry="3" transform="rotate(-6)"/><ellipse cx="23" cy="-3" rx="5" ry="2.6"/>
+    </g>
+    <g id="lawn">
+      <use href="#tuft" x="45" y="10" fill="#91d560"/><use href="#tuft" x="300" y="70" fill="#a2dc62"/>
+      <use href="#tuft" transform="translate(410 13) scale(.55)" fill="#afe16d"/>
+      <use href="#dash" x="33" y="74"/><use href="#dash" x="149" y="39"/><use href="#dash" x="340" y="4"/>
+      <g fill="#ffffba"><circle cx="17" cy="20" r="3"/><circle cx="100" cy="65" r="4"/><circle cx="225" cy="9" r="4"/><circle cx="238" cy="3" r="2.5"/><circle cx="420" cy="51" r="4"/></g>
+    </g>
+  </defs>
+  <!-- Low clouds and two hazy ridges behind the meadow. -->
+  <path fill="white" opacity=".86" d="M0 35Q46 20 61 63Q79 31 110 67Q139 67 142 85Q172 64 186 99Q249 65 282 134Q306 98 339 148Q383 111 420 149Q486 153 493 188Q511 159 555 174Q585 122 625 153Q659 92 713 130Q748 117 775 157Q814 122 859 168Q918 116 959 158Q1035 133 1034 171Q1072 114 1112 156Q1150 88 1205 126Q1251 94 1278 130Q1298 94 1328 105Q1366 65 1393 88Q1400 64 1432 69Q1466 33 1480 70Q1521 5 1560 48Q1579 13 1600 22V440H0Z"/>
+  <path fill="#ade4ec" d="M0 97Q149 71 306 169Q430 121 552 207Q704 121 812 189Q920 128 1096 224Q1304 91 1431 134Q1580 54 1600 86V410H0Z"/>
+  <path fill="#8adad2" d="M0 115Q153 72 369 238Q532 172 625 207Q830 114 1040 235Q1207 152 1307 193Q1511 110 1600 143V400H0Z"/>
+  <path fill="url(#hill)" d="M0 126C161 99 388 267 638 244Q722 225 789 226C989 217 1054 277 1315 189Q1506 118 1600 120V480H0Z"/>
+  <g opacity=".97">
+    <use href="#tree" transform="translate(1375 200) scale(.82)"/><use href="#tree" transform="translate(1426 194) scale(.55)"/>
+    <use href="#tree" transform="translate(249 223) scale(.64)"/><use href="#tree" transform="translate(293 226) scale(.46)"/>
+    <use href="#tree" transform="translate(450 245) scale(.42)"/><use href="#tree" transform="translate(480 246) scale(.55)"/>
+    <use href="#tree" transform="translate(1190 242) scale(.55)"/><use href="#tree" transform="translate(1156 246) scale(.4)"/>
+  </g>
+  <path fill="#bdec83" d="M0 166Q176 134 473 245Q674 174 990 250Q1486 151 1600 216V480H0Z"/>
+  <path fill="#ecf99d" d="M0 217C270 173 516 248 790 239Q1080 202 1271 222Q1526 150 1600 170V480H0Z"/>
+  <path fill="url(#field)" d="M0 228C245 183 494 257 791 250Q1044 205 1262 231Q1491 167 1600 185V480H0Z"/>
+  <path fill="#f2ffb5" opacity=".48" d="M1600 222C1210 292 1079 230 902 257Q1160 251 1370 262Q1511 265 1600 240M0 265Q245 231 588 267Q294 249 0 289"/>
+  <use href="#lawn" x="68" y="248"/><use href="#lawn" x="198" y="336"/>
+  <use href="#lawn" x="1010" y="259"/><use href="#lawn" x="1100" y="378"/>
+  <use href="#lawn" x="640" y="389"/>
+  <use href="#lawn" transform="translate(1310 307) scale(-.66 .72)"/>
+  <use href="#bush" transform="translate(27 345) scale(1.16)"/>
+  <use href="#bush" transform="translate(1590 334) scale(-1.29 1.28)"/>
+  <use href="#bush" transform="translate(133 350) scale(.6)"/><use href="#bush" transform="translate(1381 335) scale(-.47 .5)"/>
+  <path fill="#a2e375" d="M0 257Q320 298 425 408Q169 360 0 380M1600 244Q1313 299 1190 387Q1483 306 1600 351"/>
+  <g color="#ffbc49">
+    <use href="#petal" transform="translate(305 273) scale(.57)"/><use href="#petal" transform="translate(284 280) scale(.34)"/>
+    <use href="#petal" transform="translate(443 327) scale(.57)"/><use href="#petal" transform="translate(462 341) scale(.4)"/>
+    <use href="#petal" transform="translate(1182 289) scale(.55)"/><use href="#petal" transform="translate(1203 295) scale(.38)"/>
+    <use href="#petal" transform="translate(1230 357) scale(.65)"/>
+  </g>
+  <g fill="#7ac95c"><use href="#tuft" x="342" y="380"/><use href="#tuft" x="262" y="320"/><use href="#tuft" x="1352" y="343"/><use href="#tuft" x="1289" y="402"/><use href="#tuft" x="534" y="431"/></g>
+  <path fill="#81d773" d="M0 334Q252 355 466 480H0M1600 290Q1419 311 1240 480H1600"/>
+  <use href="#bush" transform="translate(-20 482) scale(1.12 .96)"/>
+  <use href="#bush" transform="translate(1642 478) scale(-1.29 1.1)"/>
+  <use href="#sprig" transform="translate(131 422) rotate(16) scale(1.1)"/>
+  <use href="#sprig" transform="translate(1428 436) rotate(-18) scale(1.5)"/>
+  <use href="#sprig" transform="translate(106 484) scale(1.45)"/>
+  <use href="#sprig" transform="translate(1540 466) scale(1.5)"/>
+  <use href="#sprig" transform="translate(259 477) rotate(-14) scale(.82)"/>
+  <use href="#sprig" transform="translate(1343 479) rotate(8) scale(.7)"/>
+  <g color="#ff9184">
+    <use href="#petal" transform="translate(56 419) scale(1.22)"/><use href="#petal" transform="translate(249 434) scale(1.1)"/>
+    <use href="#petal" transform="translate(1460 439) scale(1.08)"/><use href="#petal" transform="translate(1347 422) scale(.82)"/>
+    <use href="#petal" transform="translate(1520 382) scale(1.2)"/>
+  </g>
+  <g>
+    <use href="#daisy" transform="translate(152 377) rotate(20) scale(1.18)"/><use href="#daisy" transform="translate(197 408) scale(.72)"/>
+    <use href="#daisy" transform="translate(30 345) scale(.67)"/><use href="#daisy" transform="translate(391 405) scale(.42)"/>
+    <use href="#daisy" transform="translate(1154 410) rotate(-16) scale(.45)"/><use href="#daisy" transform="translate(1272 319) scale(.5)"/>
+    <use href="#daisy" transform="translate(1408 362) rotate(-16) scale(.92)"/><use href="#daisy" transform="translate(1579 406) rotate(12) scale(1.36)"/>
+    <use href="#daisy" transform="translate(1314 439) scale(.55)"/>
+  </g>
+</svg>

@@ -5,3 +5,6 @@
 *.wav binary
 *.png binary
 *.gif binary
+*.webp binary
+*.mp4 binary
+website/media/naifu.js -diff linguist-generated=true
