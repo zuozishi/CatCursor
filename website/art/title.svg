@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 -14 448 137">
+  <defs>
+    <g id="title" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="rotate(-4 50 50)">
+        <path d="M46 6l6 7M10 31V21H90V31M13 46H87M42 34Q40 76 10 91M55 44V82Q55 90 64 90H82Q92 90 92 78M79 59Q57 80 31 87M65 32l6 5"/>
+      </g>
+      <g transform="translate(107 2) rotate(2 50 50)">
+        <path d="M12 16Q11 31 5 44M12 32H39M28 8V92M6 67L38 55M57 8Q52 27 41 40M52 24L93 24Q91 80 87 87Q85 93 72 91M65 28Q60 56 45 67M81 28Q75 68 48 89"/>
+      </g>
+      <g transform="translate(215 -1) rotate(-3 50 50)">
+        <path d="M50 7V46M15 16L27 32M85 16L72 32M8 49H92M37 50Q35 83 8 92M62 51V82Q62 89 70 89H83Q92 89 92 75"/>
+      </g>
+      <g transform="translate(322 2) rotate(4 50 50)">
+        <path d="M26 7V93M6 31H42M24 36Q18 56 4 71M27 44L40 59M53 14H88M48 39H94M71 41V84Q71 93 59 91M52 57Q50 70 43 80M86 57L94 77"/>
+      </g>
+    </g>
+  </defs>
+  <use href="#title" y="5" stroke="#4383b6" opacity=".33" stroke-width="25"/>
+  <use href="#title" stroke="#fff" stroke-width="25"/>
+  <use href="#title" stroke="#202641" stroke-width="12.8"/>
+</svg>
