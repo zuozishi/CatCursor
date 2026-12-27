@@ -239,7 +239,7 @@ fn ruler(d: &mut Ink, reach: f32) {
         }
     }
     d.tr = rail;
-    // A white eyelet under the real black-and-white Windows hotspot.
+    // A white eyelet under the native Windows hotspot.
     d.form(&oval(0., 0., 8.5, 8.5), 0xffffff, EDGE, 2.8);
     d.spot(0., 0., 3.8, 3.8, EDGE);
 }

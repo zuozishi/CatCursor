@@ -1,5 +1,6 @@
 //! Native pointer worker. GPUI owns the settings window on the main thread.
 //! The normal desktop mouse stream never passes through our renderer.
+mod click;
 mod guard;
 mod input;
 mod overlay;
@@ -9,7 +10,7 @@ pub mod tray;
 
 use std::{
     io,
-    ptr::null,
+    ptr::{null, null_mut},
     time::{Duration, Instant},
 };
 use windows_sys::Win32::UI::{
@@ -17,6 +18,7 @@ use windows_sys::Win32::UI::{
     WindowsAndMessaging::{MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, QS_ALLINPUT},
 };
 
+use click::Feedback;
 use guard::Guard;
 pub use guard::supervise_args;
 use input::{Hotkey, Pointer, pump};
@@ -92,7 +94,7 @@ fn serve(shared: &Shared) -> io::Result<()> {
     unsafe {
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
-    let mut overlay = Overlay::new()?;
+    let mut overlay = Overlay::new(null_mut())?;
     let hotkey = Hotkey::register();
     shared.set_shortcut(hotkey.0);
     let mut guard = None;
@@ -138,6 +140,7 @@ fn active(
         *guard = Some(Guard::start()?);
     }
     let guard = guard.as_mut().unwrap();
+    let mut feedback = Feedback::new(overlay.hwnd)?;
     let mut pointer = Pointer::install(overlay.hwnd, guard)?;
     let mut engine = Engine::default();
     let mut anchor = Anchor::default();
@@ -148,7 +151,7 @@ fn active(
     let mut last_check = last_tick;
     let mut previous = None;
     while !shared.should_quit() {
-        let raw = pump(shared);
+        let (raw, press_at) = pump(shared);
         let (settings, pet) = shared.snapshot();
         if !settings.enabled || shared.should_quit() {
             break;
@@ -168,13 +171,21 @@ fn active(
             last_tick = now;
             let frame = engine.tick_pet(dt, input, settings, pet);
             let (ox, oy) = anchor.step(dt, frame);
-            overlay.present(input.x - ox, input.y - oy, frame)?;
+            overlay.present(
+                input.x - ox,
+                input.y - oy,
+                Some(frame.id),
+                (frame.width, frame.height),
+                &frame.pixels,
+            )?;
+            feedback.step(now, input, press_at)?;
 
             if now.duration_since(last_motion) > Duration::from_millis(900) {
                 // Wake on input even when the cat is sleeping.
                 wait_for_input(32);
             }
         } else {
+            feedback.clear();
             overlay.hide();
             anchor = Anchor::default();
             last_tick = now;

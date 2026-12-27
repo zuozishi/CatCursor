@@ -60,6 +60,8 @@ cargo test --release --locked --lib skill_roundtrip -- --ignored --nocapture
 
 修改动作时，先看 `Motion::step` 怎样产生 `Pose`。预览和桌面光标共用绘制逻辑，预览额外绘制毛线球和墨迹。桌面渲染只平滑宠物相对指针的偏移，鼠标位置不参与插值。
 
+[圆点与点击圆环](../src/art/pointer.rs)共用一套绘制参数。Windows 把圆点装入原生光标。[点击反馈](../src/windows/click.rs)使用独立的透明窗口，以按下时的屏幕坐标为圆心，390 毫秒后隐藏。运行 `cargo test --release --locked --bin catcursor windows::` 可在不切换系统光标的情况下验证原生圆点和离屏窗口。
+
 ## Windows 行为
 
 | 参数 | 用途 |

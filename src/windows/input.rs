@@ -3,9 +3,13 @@ use std::{
     ptr::{null, null_mut},
 };
 
+use tiny_skia::{Pixmap, Point};
 use windows_sys::Win32::{
     Foundation::*,
-    Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint},
+    Graphics::Gdi::{
+        CreateBitmap, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+        MonitorFromPoint,
+    },
     System::LibraryLoader::GetModuleHandleW,
     UI::{
         HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
@@ -17,6 +21,7 @@ use windows_sys::Win32::{
 use super::shape::Shapes;
 use crate::{
     Shared,
+    art::pointer,
     motion::{Input, ResizeAxis, Tool},
 };
 
@@ -65,8 +70,9 @@ fn register_mouse(hwnd: HWND, flags: RAWINPUTDEVICE_FLAGS) -> io::Result<()> {
     Ok(())
 }
 
-pub(super) fn pump(shared: &Shared) -> Input {
+pub(super) fn pump(shared: &Shared) -> (Input, Option<POINT>) {
     let mut input = Input::default();
+    let mut press_at = None;
     let mut msg = MSG::default();
     // Bound each batch so a high-rate mouse cannot starve the renderer.
     for _ in 0..512 {
@@ -74,7 +80,14 @@ pub(super) fn pump(shared: &Shared) -> Input {
             break;
         }
         match msg.message {
-            WM_INPUT => mouse_message(msg.lParam, &mut input),
+            WM_INPUT => {
+                let before = input.pressed;
+                mouse_message(msg.lParam, &mut input);
+                if input.pressed != before {
+                    // The pointer can already have moved by the time we sample it.
+                    press_at = Some(msg.pt);
+                }
+            }
             WM_HOTKEY if msg.wParam == HOTKEY as usize => shared.toggle(),
             WM_QUIT => {
                 shared.quit();
@@ -87,7 +100,7 @@ pub(super) fn pump(shared: &Shared) -> Input {
             DispatchMessageW(&msg);
         }
     }
-    input
+    (input, press_at)
 }
 
 fn mouse_message(data: LPARAM, input: &mut Input) {
@@ -255,9 +268,9 @@ impl Pointer {
         unsafe {
             let target = WindowFromPoint(point);
             let mut pid = 0;
-            if target != overlay
-                && GetWindowThreadProcessId(target, &mut pid) != 0
+            if GetWindowThreadProcessId(target, &mut pid) != 0
                 && pid == std::process::id()
+                && GetAncestor(target, GA_ROOTOWNER) != overlay
             {
                 // Keep GPUI controls and the animation preview unobscured.
                 self.started_drag = false;
@@ -315,7 +328,10 @@ fn marker(slot: SYSTEM_CURSOR_ID) -> io::Result<HCURSOR> {
     if !(8..=1024).contains(&width) || !(8..=1024).contains(&height) {
         return Err(io::Error::other("系统光标尺寸无效"));
     }
-    let (and, xor) = masks(width as usize, height as usize, slot);
+    if slot != OCR_IBEAM {
+        return dot_cursor(width, height, slot == OCR_HAND);
+    }
+    let (and, xor) = text_masks(width as usize, height as usize);
     let handle = unsafe {
         CreateCursor(
             GetModuleHandleW(null()),
@@ -333,34 +349,74 @@ fn marker(slot: SYSTEM_CURSOR_ID) -> io::Result<HCURSOR> {
     Ok(handle)
 }
 
-// A hardware marker stays exact between overlay frames. Concentric black /
-// white rings remain visible on light and dark surfaces. Scan lines in a
-// monochrome cursor are WORD-aligned with the most significant bit first.
-fn masks(width: usize, height: usize, slot: SYSTEM_CURSOR_ID) -> (Vec<u8>, Vec<u8>) {
+// Install the dot once as a native alpha cursor. Its center follows the
+// hardware pointer even between pet frames and while the click ring fades.
+fn dot_cursor(width: i32, height: i32, hand: bool) -> io::Result<HCURSOR> {
+    let (x, y) = (width / 2, height / 2);
+    let center = Point::from_xy(x as f32 + 0.5, y as f32 + 0.5);
+    let scale = (width.min(height) as f32 / 32.).min(3.);
+    let mut pix = Pixmap::new(width as u32, height as u32)
+        .ok_or_else(|| io::Error::other("系统光标尺寸无效"))?;
+    pointer::dot(&mut pix, center, scale * if hand { 1.2 } else { 1. });
+
+    // CreateIconIndirect premultiplies the color bitmap itself. Supplying the
+    // layered window's premultiplied format here leaves gray fringes on white.
+    let mut bgra = pix.take_demultiplied();
+    let stride = (width as usize).div_ceil(16) * 2;
+    let mut and = vec![0u8; height as usize * stride];
+    for (i, pixel) in bgra.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        pixel.swap(0, 2);
+        if pixel[3] == 0 {
+            let (row, col) = (i / width as usize, i % width as usize);
+            and[row * stride + col / 8] |= 0x80 >> (col % 8);
+        }
+    }
+    unsafe {
+        let mask = CreateBitmap(width, height, 1, 1, and.as_ptr().cast());
+        if mask.is_null() {
+            return Err(io::Error::last_os_error());
+        }
+        let color = CreateBitmap(width, height, 1, 32, bgra.as_ptr().cast());
+        if color.is_null() {
+            let error = io::Error::last_os_error();
+            DeleteObject(mask);
+            return Err(error);
+        }
+        let cursor = CreateIconIndirect(&ICONINFO {
+            fIcon: 0,
+            xHotspot: x as u32,
+            yHotspot: y as u32,
+            hbmMask: mask,
+            hbmColor: color,
+        });
+        // CreateIconIndirect copies the bitmaps, even for a shared system slot.
+        let result = if cursor.is_null() {
+            Err(io::Error::last_os_error())
+        } else {
+            Ok(cursor)
+        };
+        DeleteObject(color);
+        DeleteObject(mask);
+        result
+    }
+}
+
+fn text_masks(width: usize, height: usize) -> (Vec<u8>, Vec<u8>) {
     let stride = width.div_ceil(16) * 2;
     let mut and = vec![0xff; height * stride];
     let mut xor = vec![0; height * stride];
     let scale = (width.min(height) as f32 / 32.).clamp(1., 3.);
-    let radius = if slot == OCR_HAND { 4.6 } else { 3.6 };
     for y in 0..height {
         for x in 0..width {
             let dx = x.abs_diff(width / 2) as f32 / scale;
             let dy = y.abs_diff(height / 2) as f32 / scale;
-            let (draw, white) = if slot == OCR_IBEAM {
-                // Keep the insertion line visible below the brush on either
-                // light or dark backgrounds, even between overlay repaints.
-                let cap = (dy - 6.).abs();
-                let dark = (dx < 0.55 && dy <= 6.) || (cap < 0.55 && dx <= 2.2);
-                ((dx < 1.4 && dy <= 7.) || (cap < 1.5 && dx <= 3.1), !dark)
-            } else {
-                let r = (dx * dx + dy * dy).sqrt();
-                (r <= radius, r > 1.45 && r <= radius - 0.72)
-            };
-            if draw {
+            let cap = (dy - 6.).abs();
+            let dark = (dx < 0.55 && dy <= 6.) || (cap < 0.55 && dx <= 2.2);
+            if (dx < 1.4 && dy <= 7.) || (cap < 1.5 && dx <= 3.1) {
                 let index = y * stride + x / 8;
                 let bit = 0x80 >> (x % 8);
                 and[index] &= !bit;
-                if white {
+                if !dark {
                     xor[index] |= bit;
                 }
             }
@@ -404,7 +460,7 @@ mod tests {
 
     #[test]
     fn text_marker_keeps_a_contrasting_thin_stem_and_caps() {
-        let (and, xor) = masks(32, 32, OCR_IBEAM);
+        let (and, xor) = text_masks(32, 32);
         let pixel = |x: usize, y: usize| {
             let byte = y * 4 + x / 8;
             let bit = 0x80 >> (x % 8);
@@ -418,15 +474,43 @@ mod tests {
     }
 
     #[test]
-    fn marker_has_a_black_hotspot_and_transparent_corners() {
+    fn native_dots_have_centered_hotspots_light_rims_and_transparent_corners() {
+        use super::super::overlay::{cursor_values, cursor_values_on};
         for width in [32, 40, 48, 64, 96] {
-            let (and, xor) = masks(width, width, OCR_NORMAL);
-            let middle = width / 2;
-            let i = width.div_ceil(16) * 2 * middle + middle / 8;
-            let bit = 0x80 >> (middle % 8);
-            assert_eq!((and[i] & bit, xor[i] & bit), (0, 0));
-            assert_eq!((and[0], xor[0]), (255, 0));
-            assert!(xor.iter().any(|b| *b != 0));
+            for hand in [false, true] {
+                let cursor = dot_cursor(width, width, hand).unwrap();
+                let mut info = ICONINFO::default();
+                let size = SIZE {
+                    cx: width,
+                    cy: width,
+                };
+                let values = cursor_values(cursor, size);
+                let white = cursor_values_on(cursor, size, 255);
+                unsafe {
+                    let ok = GetIconInfo(cursor, &mut info);
+                    DestroyCursor(cursor);
+                    assert_ne!(ok, 0);
+                    DeleteObject(info.hbmMask);
+                    DeleteObject(info.hbmColor);
+                }
+                let mid = width as u32 / 2;
+                assert_eq!((info.fIcon, info.xHotspot, info.yHotspot), (0, mid, mid));
+                let values = values.unwrap();
+                let white = white.unwrap();
+                let center = ((width / 2) * width + width / 2) as usize;
+                let rim = (width as f32 / 32. * if hand { 5. } else { 4. }).round() as usize;
+                assert_eq!(values[0], 128);
+                assert_eq!(values[center], 24);
+                assert!(values[center + rim] > 220 && values[center - rim] > 220);
+                assert_eq!(values[center + rim * 2], 128);
+                // A double-premultiplied cursor leaves a dark outline at the
+                // partially transparent boundary of the white rim.
+                assert!(
+                    white[center + rim + 1..=center + rim * 2]
+                        .iter()
+                        .all(|&v| v >= 253)
+                );
+            }
         }
     }
 }

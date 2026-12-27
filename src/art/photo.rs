@@ -1,6 +1,6 @@
 //! The same source frames feed the cursor, preview, taskbar and chooser.
 //! The hardware pointer is always outside the image on the desktop.
-use super::{effects, ink::*};
+use super::{effects, ink::*, pointer};
 use crate::{
     Sprite,
     motion::{Action, Pose},
@@ -54,7 +54,14 @@ pub(crate) fn photo_cursor(frames: &[Pixmap], pose: Pose, side: u32) -> Sprite {
 }
 
 pub(crate) fn photo_preview(frames: &[Pixmap], pose: Pose, side: u32, guides: bool) -> RgbaImage {
-    straight(draw(frames, pose, side, guides), side)
+    let mut d = draw(frames, pose, side, guides);
+    if matches!(
+        pose.action,
+        Action::LeftPaw | Action::RightPaw | Action::BothPaws
+    ) {
+        pointer::preview(&mut d, pose.phase);
+    }
+    straight(d, side)
 }
 
 fn draw(frames: &[Pixmap], pose: Pose, side: u32, guides: bool) -> Ink {
@@ -82,7 +89,6 @@ fn draw(frames: &[Pixmap], pose: Pose, side: u32, guides: bool) -> Ink {
     stamp(&mut d, image, 124., x, y, left);
     d.bones(0xffc533, &[(x, y), (hx, hy)]);
     match pose.action {
-        LeftPaw | RightPaw | BothPaws => effects::burst(&mut d, p, hx, hy),
         Meow | Purr => effects::hearts(&mut d, p),
         Sleep => effects::snore(&mut d, p),
         SpinFall => effects::stars(&mut d, p, x, 31.),

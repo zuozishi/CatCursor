@@ -79,6 +79,22 @@ fn both_profile_eyes_are_visible_and_the_far_one_is_smaller() {
 }
 
 #[test]
+fn settings_show_the_click_marker_without_baking_it_into_other_frames() {
+    let ink = [0x16, 0x14, 0x37, 255];
+    for action in [Action::LeftPaw, Action::RightPaw, Action::BothPaws] {
+        let pose = Pose::new(action, 3, 0.36);
+        let sprite = art::cursor(Theme::Erbao, pose, 200);
+        let (x, y) = (sprite.hot_x as u32, sprite.hot_y as u32);
+        let preview = art::inspect(Theme::Erbao, pose, 200, false);
+        let export = art::preview(Theme::Erbao, pose, 200);
+        assert_eq!(preview.get_pixel(x, y).0, ink);
+        assert_ne!(export.get_pixel(x, y).0, ink);
+        let offset = ((y * sprite.width + x) * 4) as usize;
+        assert_ne!(sprite.pixels[offset..offset + 4], ink);
+    }
+}
+
+#[test]
 fn the_correct_paw_meets_the_target_even_after_turning() {
     for theme in Theme::ALL {
         for dir in 0..8 {

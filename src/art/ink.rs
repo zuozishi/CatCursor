@@ -36,7 +36,7 @@ impl Pen {
     }
 }
 
-fn paint(color: Color, alpha: u8) -> Paint<'static> {
+pub(super) fn paint(color: Color, alpha: u8) -> Paint<'static> {
     let mut p = Paint::default();
     p.set_color_rgba8((color >> 16) as u8, (color >> 8) as u8, color as u8, alpha);
     p
