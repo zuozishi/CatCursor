@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import urljoin
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -69,6 +70,12 @@ def desk_preview(page):
     )
     page.mouse.move(12, 12)
     page.locator("#freeze").click()
+    # CSS pauses take effect on the next rendering tick. Capture the reference
+    # position only once the compositor has acknowledged the pause.
+    page.wait_for_function("""() => {
+        const animations = document.querySelector('.runner').getAnimations({subtree: true});
+        return animations.length > 0 && animations.every(a => !a.pending && a.playState === 'paused');
+    }""", timeout=2000)
     before = pet.bounding_box()
     position = pet.evaluate("e => e.style.backgroundPosition")
     page.mouse.move(desk["x"] + 38, y)
@@ -238,6 +245,16 @@ def pack(page, out):
     print("提示词、示例下载、错误输入、单图及序列帧预览和导出通过")
 
 
+def check_local_processing(requests, page_url):
+    # Navigating to #create can make Edge request the favicon again on HTTPS.
+    # Accept only the exact, bodyless icon read, never a query or upload.
+    icon = urljoin(page_url, "art/logo.svg")
+    for request in requests:
+        if request.url.startswith(("http:", "https:")):
+            assert (request.method == "GET" and request.url == icon
+                    and request.post_data_buffer is None), "制作宠物时产生了非预期网络请求"
+
+
 def check(browser, args):
     errors = []
     requests = []
@@ -247,10 +264,10 @@ def check(browser, args):
         page.set_default_timeout(10000)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-        page.on("request", lambda r: requests.append(r.url))
+        page.on("request", lambda r: requests.append(r))
         page.goto(args.url)
         page.wait_for_timeout(800)
-        assert not any(url.endswith(".mp4") for url in requests), "首屏不应下载宣传片"
+        assert not any(r.url.endswith(".mp4") for r in requests), "首屏不应下载宣传片"
         requests.clear()
         return page
 
@@ -263,7 +280,7 @@ def check(browser, args):
     film(page, False)
     requests.clear()
     pack(page, out)
-    assert not any(url.startswith("https:") for url in requests), requests
+    check_local_processing(requests, page.url)
     for summary in page.locator("summary").all():
         summary.click()
         assert summary.evaluate("s => s.parentElement.open")
