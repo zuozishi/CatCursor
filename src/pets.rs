@@ -1,6 +1,9 @@
 //! A pack is a bounded JSON document with embedded PNG frames. No extraction,
 //! network references, fonts, scripts or filenames from the manifest.
-use crate::{Theme, art, motion::Pose};
+use crate::{
+    Theme, art,
+    motion::{Action, Pose},
+};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use image::{ImageFormat, ImageReader, RgbaImage};
 use serde::Deserialize;
@@ -33,6 +36,83 @@ struct Manifest {
     preset: Option<Theme>,
     #[serde(default)]
     frames: Vec<String>,
+    actions: Option<Vec<Clip>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Clip {
+    action: String,
+    count: usize,
+}
+
+// Keys remain stable even when UI labels change. The four resize directions
+// share one set of painted frames and retain their native directional ruler.
+fn action_key(action: Action) -> &'static str {
+    use Action::*;
+    match action {
+        Idle => "idle",
+        Walk => "walk",
+        Run => "run",
+        Sit => "sit",
+        Loading => "loading",
+        LieDown => "lie_down",
+        Sleep => "sleep",
+        Wake => "wake",
+        LeftPaw => "left_paw",
+        RightPaw => "right_paw",
+        BothPaws => "both_paws",
+        Drag => "drag",
+        SpinFall => "spin_fall",
+        Purr => "purr",
+        Stretch => "stretch",
+        Meow => "meow",
+        Roll => "roll",
+        SideRoll => "side_roll",
+        ZoomIn => "zoom_in",
+        ZoomOut => "zoom_out",
+        Brush => "brush",
+        Resize(_) => "resize",
+    }
+}
+
+fn fallback(action: Action) -> &'static str {
+    use Action::*;
+    match action {
+        Run | Drag => "walk",
+        RightPaw | BothPaws => "left_paw",
+        LieDown => "sleep",
+        Purr | Meow | Loading => "sit",
+        SideRoll => "roll",
+        _ => "idle",
+    }
+}
+
+type Clips = std::collections::BTreeMap<String, std::ops::Range<usize>>;
+
+fn ranges(manifest: &Manifest) -> PackResult<Clips> {
+    let mut result = Clips::new();
+    let clips = match (manifest.format, &manifest.actions) {
+        (1, None) => return Ok(result),
+        (2, Some(v)) if manifest.preset.is_none() && (2..=16).contains(&v.len()) => v,
+        _ => return Err("资源包版本或动作表无效"),
+    };
+    let mut offset = 0;
+    for clip in clips {
+        if !(2..=32).contains(&clip.count)
+            || (offset == 0 && clip.action != "idle")
+            || !Action::ALL.iter().any(|&a| action_key(a) == clip.action)
+            || result.contains_key(&clip.action)
+        {
+            return Err("动作名、顺序或帧数无效");
+        }
+        result.insert(clip.action.clone(), offset..offset + clip.count);
+        offset += clip.count;
+    }
+    if offset != manifest.frames.len() {
+        return Err("动作表与图片帧数不一致");
+    }
+    Ok(result)
 }
 
 pub struct Pet {
@@ -41,6 +121,7 @@ pub struct Pet {
     pub(crate) preset: Option<Theme>,
     pub(crate) frames: Vec<Pixmap>,
     pixels: usize,
+    clips: Clips,
 }
 
 fn read(path: &Path) -> PackResult<Vec<u8>> {
@@ -60,9 +141,7 @@ fn read(path: &Path) -> PackResult<Vec<u8>> {
 impl Pet {
     fn decode(bytes: &[u8]) -> PackResult<Arc<Self>> {
         let m: Manifest = serde_json::from_slice(bytes).map_err(|_| "资源包格式错误")?;
-        if m.format != 1 {
-            return Err("不支持此资源包版本");
-        }
+        let clips = ranges(&m)?;
         if !(1..=48).contains(&m.id.len())
             || !m
                 .id
@@ -126,6 +205,7 @@ impl Pet {
             name: m.name,
             preset: m.preset,
             frames,
+            clips,
             pixels,
         }))
     }
@@ -145,10 +225,22 @@ impl Pet {
         }
     }
 
+    pub(crate) fn frames_for(&self, action: Action) -> &[Pixmap] {
+        if self.clips.is_empty() {
+            return &self.frames;
+        }
+        let range = self
+            .clips
+            .get(action_key(action))
+            .or_else(|| self.clips.get(fallback(action)))
+            .unwrap_or_else(|| &self.clips["idle"]);
+        &self.frames[range.clone()]
+    }
+
     pub fn inspect(&self, pose: Pose, side: u32, guides: bool) -> RgbaImage {
         match self.preset {
             Some(theme) => art::inspect(theme, pose, side, guides),
-            None => art::photo_preview(&self.frames, pose, side, guides),
+            None => art::photo_preview(self.frames_for(pose.action), pose, side, guides),
         }
     }
 
