@@ -5,7 +5,6 @@ const field = $('.play-area');
 const follower = $('.follower');
 const puppet = $('.puppet');
 const switcher = $('.switcher');
-const customPet = 'custom';
 const sound = $('#sound');
 const voices = {cat: new Audio(), dog: new Audio()};
 
@@ -24,7 +23,7 @@ function stopSounds() {
   Object.values(voices).forEach(voice => voice.pause());
 }
 function voice() {
-  if (!audible || active === customPet) return;
+  if (!audible) return;
   const dog = active === 'dahuang';
   const clip = dog ? voices.dog : voices.cat;
   if (!clip.src) clip.src = asset(dog ? 'media/bark.wav' : 'media/meow.wav');
@@ -36,7 +35,6 @@ function setAction(next, now) {
   action = next;
   start = now;
   field.dataset.action = next;
-  puppet.classList.toggle('sleep', next === 'sleep' && active === customPet);
   for (const button of $$('.actions button')) {
     button.classList.toggle('selected', button.dataset.move === next);
   }
@@ -53,20 +51,13 @@ function selectDemoPet(key) {
   stopSounds();
   active = key;
   field.dataset.pet = key;
-  const custom = key === customPet;
-  puppet.classList.toggle('custom', custom);
-  puppet.style.backgroundImage = custom ? 'none' : 'url("' + asset('art/' + key + '-moves.webp') + '")';
-  puppet.replaceChildren();
+  puppet.style.backgroundImage = 'url("' + asset('art/' + key + '-moves.webp') + '")';
   for (const button of [...switcher.children]) {
     button.setAttribute('aria-pressed', String(button.dataset.pet === key));
   }
-  sound.disabled = custom;
-  sound.style.visibility = custom ? 'hidden' : '';
-  $('.actions').hidden = custom;
   $('.helper strong').textContent = matchMedia('(pointer:coarse)').matches
     ? '滑动手指，和它互动' : '移动鼠标，和它互动';
-  $('.helper span').textContent = custom ? '单图跟随移动 · 多帧循环播放'
-    : matchMedia('(pointer:coarse)').matches ? '轻点拍爪 · 拖动玩球 · 点下方按钮试动作'
+  $('.helper span').textContent = matchMedia('(pointer:coarse)').matches ? '轻点拍爪 · 拖动玩球 · 点下方按钮试动作'
     : '点击拍爪 · 拖动玩球 · 滚轮翻滚';
   lastInput = performance.now();
   until = 0;
@@ -84,19 +75,15 @@ function centerPet() {
 }
 
 function openDemo(key) {
-  if (key === customPet && !artwork.length && !sampleFrames.length) {
-    $('#choose').focus();
-    return;
-  }
   switcher.replaceChildren();
-  for (const option of [...$$('.pet-picker button'), ...(key === customPet ? [$('#preview')] : [])]) {
+  for (const option of $$('.pet-picker button')) {
     const btn = document.createElement('button');
-    const id = option.dataset.pet || customPet;
+    const id = option.dataset.pet;
     btn.dataset.pet = id;
-    btn.ariaLabel = id === customPet ? '自制宠物' : option.textContent.trim();
+    btn.ariaLabel = option.textContent.trim();
     const avatar = document.createElement('img');
     avatar.alt = '';
-    avatar.src = id === customPet ? (artwork[0] || sampleFrames[0]).image.src : option.querySelector('img').src;
+    avatar.src = option.querySelector('img').src;
     btn.append(avatar);
     btn.onclick = () => {
       centerPet();
@@ -113,7 +100,6 @@ function openDemo(key) {
   render(performance.now());
 }
 $$('[data-playground]').forEach(btn => btn.onclick = () => openDemo(chosen));
-$('#trial').onclick = $('#preview').onclick = () => openDemo(customPet);
 playground.onclose = () => {
   cancelAnimationFrame(frameId);
   stopSounds();
@@ -163,25 +149,16 @@ function render(now) {
   const elapsed = Math.max(0, now - start);
   let phase = staticFrame ? .3 : (elapsed / duration) % 1;
   if (backwards && action === 'roll') phase = 1 - phase;
-  const custom = active === customPet;
   const dir = pointer.left ? -1 : 1;
   let x = -size * .5, y = -size * .81;
-  if (custom) {
-    const frames = artwork.length ? artwork : sampleFrames;
-    showArtwork(puppet, Math.floor(phase * frames.length) % frames.length);
-    const lift = idle ? 2 : action === 'run' ? 16 : 8;
-    y -= lift * Math.abs(Math.sin(phase * Math.PI * 2));
-  } else {
-    puppet.style.backgroundPosition = position(Math.floor(phase * 16) % 16, 16, row, 14);
-  }
-  x -= dir * size * (custom ? .36 : action === 'drag' ? .3 : action === 'right' ? -.15 : .18);
+  puppet.style.backgroundPosition = position(Math.floor(phase * 16) % 16, 16, row, 14);
+  x -= dir * size * (action === 'drag' ? .3 : action === 'right' ? -.15 : .18);
   // Keep the entire animal available even on the edges of a small touch screen.
-  const margin = size * (custom ? .19 : .07);
+  const margin = size * .07;
   x = Math.max(-pointer.x - margin, Math.min(field.clientWidth - pointer.x - size + margin, x));
   y = Math.max(-pointer.y - margin, Math.min(field.clientHeight - pointer.y - size + margin, y));
-  const scale = custom ? .61 : 1;
   follower.style.transform = 'translate(' + pointer.x + 'px,' + pointer.y + 'px)';
-  puppet.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + dir * scale + ',' + scale + ')';
+  puppet.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + dir + ',1)';
 }
 
 function move(x, y) {

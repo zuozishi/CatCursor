@@ -5,31 +5,12 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const hero = $('#hero-pet');
-const bunny = $('.bunny');
 let chosen = $('.scenery .current').dataset.photo;
-let artwork = [];
-// Use the same PNG bytes for the animation and for the downloadable sample.
-// Decoding from the embedded bytes works directly from Explorer as well.
-async function previewFrame(encoded) {
-  const image = new Image();
-  image.src = 'data:image/png;base64,' + encoded;
-  await image.decode();
-  return {encoded, image};
-}
-
 function binaryBlob(data, type) {
   const raw = atob(data);
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   return new Blob([bytes], {type});
-}
-
-function downloadFile(blob, name) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
 // The optional standalone HTML contains the same media and the verified ZIP.
@@ -47,21 +28,6 @@ if (window.offlineFiles) {
   const download = $('.download');
   download.addEventListener('click', () => { download.href = asset(download.download); }, {once:true});
 }
-
-let sampleFrames = [];
-document.addEventListener('DOMContentLoaded', async () => {
-  const sample = $('.sample-file');
-  if (typeof samplePet === 'undefined') {
-    sample.textContent = '示例加载失败，请选择图片';
-    return;
-  }
-  sampleFrames = await Promise.all(samplePet.frames.map(previewFrame));
-  sample.disabled = false;
-  sample.onclick = () => downloadFile(
-    new Blob([JSON.stringify(samplePet)], {type:'application/octet-stream'}), samplePet.name + '.catpet'
-  );
-  if (!artwork.length) showArtwork(bunny, 0);
-});
 
 function iconButton(button, label, icon) {
   button.title = label;
@@ -135,28 +101,13 @@ function position(column, columns, row, rows) {
   return (column * 100 / (columns - 1)) + '% ' + (row * 100 / (rows - 1)) + '%';
 }
 
-function showArtwork(element, index) {
-  // The next PNG has already decoded. Draw it synchronously so the browser
-  // never paints a blank frame while replacing a CSS background URL.
-  const {image} = (artwork.length ? artwork : sampleFrames)[index];
-  let canvas = element.querySelector('canvas');
-  if (!canvas) {
-    canvas = document.createElement('canvas');
-    element.append(canvas);
-  }
-  if (canvas.currentFrame === image) return;
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  canvas.getContext('2d').drawImage(image, 0, 0);
-  canvas.currentFrame = image;
-}
-
 let paused = reduced.matches;
 const freeze = $('#freeze');
 const seen = new Set();
 let timer;
 
 function animatePage() {
+  document.dispatchEvent(new Event('cat-playback'));
   clearInterval(timer);
   if (document.hidden || paused || !seen.size || $('dialog[open]')) return;
   timer = setInterval(() => {
@@ -164,10 +115,6 @@ function animatePage() {
     if (seen.has(hero)) {
       const frame = Math.floor(t / 52) % 16;
       hero.style.backgroundPosition = position(frame % 4, 4, Math.floor(frame / 4), 4);
-    }
-    if (seen.has(bunny) && (artwork.length || sampleFrames.length)) {
-      const frames = artwork.length ? artwork : sampleFrames;
-      showArtwork(bunny, Math.floor(t / 72) % frames.length);
     }
   }, 1000 / 30);
 }
@@ -187,7 +134,7 @@ const visibility = new IntersectionObserver(entries => {
   animatePage();
 });
 visibility.observe(hero);
-visibility.observe(bunny);
+
 const reveal = new IntersectionObserver(entries => {
   for (const {target, isIntersecting} of entries) {
     if (!isIntersecting) continue;
@@ -196,7 +143,7 @@ const reveal = new IntersectionObserver(entries => {
   }
 }, {rootMargin: '160px'});
 reveal.observe($('.answers'));
-reveal.observe($('.workbench'));
+reveal.observe($('.conversation'));
 freeze.onclick = () => setPause(!paused);
 setPause(paused);
 reduced.addEventListener('change', () => setPause(reduced.matches));
@@ -211,9 +158,15 @@ for (const dialog of $$('dialog')) {
 film.onclick = event => {
   if (event.target === film) film.close();
 };
-$('#show-film').onclick = () => {
-  const portrait = matchMedia('(orientation:portrait)').matches;
-  const url = asset('media/' + (portrait ? 'portrait' : 'landscape') + '.mp4');
+$('#show-film').onclick = () => playFilm(false);
+$('#tutorial').onclick = () => playFilm(true);
+function playFilm(tutorial) {
+  const portrait = tutorial || matchMedia('(orientation:portrait)').matches;
+  const name = tutorial ? '宠物包制作教程' : '鼠标也能养宠物？';
+  film.setAttribute('aria-label', name);
+  video.setAttribute('aria-label', name);
+  $('#film a').download = name + '.mp4';
+  const url = asset('media/' + (tutorial ? 'tutorial' : portrait ? 'portrait' : 'landscape') + '.mp4');
   film.classList.toggle('portrait', portrait);
   $('#film a').href = url;
   $('#film p').hidden = true;
@@ -223,7 +176,7 @@ $('#show-film').onclick = () => {
   animatePage();
   // Native controls remain available when the browser declines autoplay.
   video.play().catch(() => {});
-};
+}
 video.onerror = () => {
   if (!video.hasAttribute('src')) return;
   video.hidden = true;
