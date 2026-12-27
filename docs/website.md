@@ -26,20 +26,16 @@ python -X utf8 scripts/package-website.py --release 'dist/v0.6.0/GitHub/CatCurso
 
 - `examples/website.rs` 调用桌面应用的 `art::preview` 和 `art::avatar` 绘制四套头像、首页奔跑帧和互动帧。要重绘，安装带 libwebp 的 FFmpeg 后运行 `cargo run --release --locked --example website`。每个互动动作一行 16 帧，行序与 `website/motion.js` 中的 `moves` 对应。
 - `website/media/landscape.mp4` 和 `portrait.mp4` 来自《鼠标也能养宠物？》的横竖两版。保留 60 fps、24 秒和原声，长边 1440 像素。猫狗音效来自 `assets/`。
-- `website/media/naifu.js` 仅含项目随附的示例数据。将原始 JSON 作为 `samplePet` 常量保存，使浏览器在本地文件模式下也能读取 24 帧和下载原包。访客选择的图片始终在浏览器内解码，导出时只写入 PNG 帧及必要字段。
-- `website/maker.js` 支持 1–32 张 PNG、JPEG、WebP 静态图，按文件名自然顺序处理，单帧等比缩放到最长边 256 像素以内。动图拆帧请使用 [打包技能](../.agents/skills/catcursor-pet-pack/SKILL.md)。[ChatGPT 图像帮助](https://help.openai.com/zh-hans-cn/articles/11084440-images-in-chatgpt)介绍照片和文字创作。
+- `website/maker.js` 在本地播放对话示例。三张示例照与四组动作来自花卷的教程素材。文件名只用于展示聊天回复，页面不读取照片、生成或下载 .catpet。32 秒竖屏教程使用独立的 `website/media/tutorial.mp4`，点击播放后才加载。
+- 「技能包」提供 `catcursor-pet-pack.zip`，包含 SKILL.md 和 scripts/pack.py。更新技能后运行 `python scripts/package-website.py --sync-skill`。本地打包时检查技能与源码的一致性。
+- v0.6.0 只能播放单组循环。若需要预览完整动作工作流，使用 `python scripts/package-website.py --preview <CatCursor-v0.7.0-preview.1-windows-x64.zip 路径>`。该模式把已标出预览版本的 Windows 客户端加入静态包和单页，下载地址指向包内文件。常规打包保留发布版下载。预览包需包含 CatCursor.exe 和同步过的技能目录。
 
 ## 验证
 
-需要 Microsoft Edge、Python 3.10+、Pillow 10+ 和 Playwright。默认用浏览器从本地打开页面，并真实下载一次 GitHub 正式版 ZIP 进行 SHA-256 比对。添加 `--skip-download` 可在离线时跳过联网下载。使用 `--url` 指向预览地址或单页的文件 URI，`--output` 可指定证据目录。
+使用 Microsoft Edge、Python 3.10+、Pillow 10+ 和 Playwright。浏览器测试覆盖四只宠物、鼠标与触屏交互、原宣传片、聊天动画、减少动态效果、复制指令、技能内容、教程播放和七种视口。可用 `--url` 指定地址，`--preview` 传入预览 ZIP 比较实际下载文件，或使用 `--skip-download` 跳过下载客户端。动作包单独在程序的临时资源库中验证。
 
 ```powershell
-python -m pip install "Pillow>=10" playwright
-python -X utf8 scripts/verify-website.py
-foreach ($pack in Get-ChildItem -LiteralPath 'target/review/website' -Filter '*.catpet') {
-    $env:CATCURSOR_TEST_PACK = $pack.FullName
-    cargo test --release --locked --example website -- --ignored --nocapture
-}
+python -X utf8 scripts/verify-website.py --skip-download
+$env:CATCURSOR_TEST_PACK = (Resolve-Path -LiteralPath '花卷.catpet').Path
+cargo test --release --locked --example website import_website_pack -- --ignored --nocapture
 ```
-
-浏览器测试覆盖四只宠物、鼠标和触控、快捷键、声音、横竖屏视频、提示词、预览、导出、坏图与重名、下载校验和不同窗口宽度。最后一条测试在独立的临时宠物列表中导入实际导出的文件，检查 25 种动作和重复导入保护。

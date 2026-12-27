@@ -5,14 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#faf8f3">
   <title>宠物光标 CatCursor · 会跟着鼠标跑的桌面宠物</title>
-  <meta name="description" content="用一张照片和 ChatGPT，为 Windows 11 定制你的宠物光标。在线体验猫和柴犬跟随鼠标奔跑、拍爪和打盹。">
+  <meta name="description" content="用几张宠物生活照和 ChatGPT，为 Windows 11 定制你的宠物光标。在线体验猫和柴犬跟随鼠标奔跑、拍爪和打盹。">
   <link rel="icon" href="art/logo.svg">
   <link rel="preload" as="image" href="art/home-sanbao.webp">
   <link rel="stylesheet" href="style.css">
   <script defer src="app.js"></script>
   <script defer src="motion.js"></script>
   <script defer src="maker.js"></script>
-  <script defer src="media/naifu.js" fetchpriority="low"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -56,7 +55,7 @@
         <div class="intro wrap">
           <div class="copy">
             <h1 id="product">把家里的它，<br>带到桌面<span>。</span></h1>
-            <p>鼠标一动，它就跟上。停下来，它也打个盹。<br>用一张照片，让 <a href="#create">ChatGPT</a> 画出你的宠物光标。</p>
+            <p>鼠标一动，它就跟上。停下来，它也打个盹。<br>发几张生活照，让 <a href="#create">ChatGPT</a> 做出专属宠物包。</p>
             <div class="cta">
               <a class="btn primary download" href="https://github.com/zuozishi/CatCursor/releases/download/v0.6.0/CatCursor-v0.6.0-windows-x64.zip" download="CatCursor-v0.6.0-windows-x64.zip"><svg class="icon"><use href="#windows"/></svg>免费下载</a>
               <button id="show-film"><span><svg class="icon"><use href="#play"/></svg></span>观看短片</button>
@@ -87,40 +86,40 @@
     <section class="creator wrap" id="create" aria-labelledby="make-title">
       <div class="instructions">
         <h2 id="make-title">用 <em>ChatGPT</em> 定制宠物光标</h2>
-        <p>把照片和提示词发给 ChatGPT，保存它画好的透明图片。回到这里选择图片、取名，就能试用并导出光标。</p>
-        <div class="prompt-box">
-          <div role="group" aria-label="提示词类型">
-            <button type="button" aria-pressed="true" data-prompt="photo">用宠物照片</button>
-            <button type="button" aria-pressed="false" data-prompt="describe">从描述创作</button>
-          </div>
-          <blockquote id="prompt">请把照片里的宠物画成适合用作鼠标光标的全身插画。保留它的脸形、毛色和独特花纹，侧身朝右，轮廓简洁清晰，四周留白。输出正方形透明背景 PNG，不加文字或阴影。</blockquote>
-        </div>
+        <ol class="chat-steps">
+          <li>下载 <a id="skill" href="media/catcursor-pet-pack.zip" download="catcursor-pet-pack.zip">技能包 <svg class="icon"><use href="#save"/></svg></a>，和同一只宠物的生活照一起发到 ChatGPT。建议选正脸、全身和日常姿态各一张。</li>
+          <li>把示例里的名字和动作换成你想要的。让 imagegen 画出每组动作，再由技能打包。</li>
+          <li>从聊天回复下载 .catpet，在宠物光标「我的宠物」右侧点 ＋ 导入。</li>
+        </ol>
         <div class="tools">
-          <button id="copy-prompt" class="btn primary"><svg class="icon"><use href="#copy"/></svg><span>复制提示词</span></button>
+          <button id="copy-prompt" class="btn primary"><svg class="icon"><use href="#copy"/></svg><span>复制示例指令</span></button>
           <a class="link" target="_blank" href="https://chatgpt.com/" rel="noopener">打开 ChatGPT <svg class="icon"><use href="#external"/></svg></a>
         </div>
         <span class="sr" id="copy-status" role="status"></span>
+        <p class="requirements">会话需支持生图与文件处理。多组动作请使用支持 v2 的客户端，v0.6.0 仅支持单组循环。</p>
       </div>
-      <div class="workbench">
-        <div class="sample">
-          <button id="preview" aria-label="体验示例宠物奶芙">
-            <span class="bunny"></span>
-          </button>
-          <button class="sample-file" disabled><svg class="icon"><use href="#save"/></svg>下载示例 · 奶芙</button>
-          <span id="file-info" hidden></span>
+      <div class="conversation" aria-label="ChatGPT 制作宠物包对话演示">
+        <div class="chat-heading">
+          <strong>ChatGPT</strong><span>对话演示</span>
+          <button id="chat-toggle" class="round" aria-label="暂停对话演示"><svg class="icon"><use href="#pause"/></svg></button>
         </div>
-        <form id="maker" novalidate>
-          <div class="field">
-            <input type="file" accept="image/png,image/webp,image/jpeg" id="file" multiple hidden>
-            <button id="choose" type="button" class="btn"><svg class="icon"><use href="#image"/></svg>选择图片</button>
-            <input id="name" type="text" autocomplete="off" placeholder="宠物名字" aria-label="宠物名字">
+        <div class="thread">
+          <div class="photos">
+            <img src="art/home-taozi.webp" alt="花卷的正脸">
+            <img src="art/huajuan-side.webp" alt="花卷的全身">
+            <img src="art/huajuan-sleep.webp" alt="花卷在睡觉">
           </div>
-          <p id="guidance" role="status">支持 PNG、JPG、WebP 静态图片，最多 32 张。图片只在本机处理。</p>
-          <div class="tools">
-            <button class="btn primary" type="submit"><svg class="icon"><use href="#save"/></svg>导出 .catpet</button>
-            <button type="button" class="link" id="trial">在线试用 <svg class="icon"><use href="#arrow"/></svg></button>
+          <div class="attachment"><svg class="icon"><use href="#plus"/></svg> catcursor-pet-pack.zip</div>
+          <div class="question"><p id="prompt">请按附件里的技能，参考这三张照片，用 imagegen 给花卷画眨眼、走路、拍爪、睡觉等 8 组动作，每组 4 帧。请打包成 .catpet 发给我。</p></div>
+          <div class="chat-answer">
+            <p class="progress"></p>
+            <div class="sample-moves" role="img" aria-label="花卷的走路、拍爪、奔跑和睡觉动画">
+              <span>走路</span><span>拍爪</span><span>奔跑</span><span>睡觉</span>
+            </div>
+            <div class="chat-file"><svg class="icon"><use href="#save"/></svg>花卷.catpet</div>
           </div>
-        </form>
+        </div>
+        <button class="link" id="tutorial"><svg class="icon"><use href="#play"/></svg>观看完整教程 · 32 秒</button>
       </div>
     </section>
 
@@ -140,12 +139,12 @@
             <p>慢移会走，快移会跑。左右键分别拍爪，滚动滚轮会翻滚，停下来一会儿还会打盹。桌面版有 25 种动作，包括选择文字时用毛笔、调整窗口时拉尺子。<button class="link" data-playground>试试在线演示</button></p>
           </details>
           <details>
-            <summary>怎么导入 ChatGPT 画的宠物？</summary>
-            <p>在<a href="#create">定制区</a>选择保存好的图片，取名后导出 .catpet。打开宠物光标，点击「我的宠物」右边的「＋」，选择刚才的文件。若提示重名，换个名字重新导出即可。</p>
+            <summary>怎么让 ChatGPT 生成能导入的文件？</summary>
+            <p>把<a href="#create">技能包与多张生活照</a>放在同一条消息里，明确要求交付 .catpet 文件。需要会话能读取附件、调用 imagegen 并运行打包脚本。也可以在 iAntigravity 中加载 catcursor-pet-pack 技能。网站不会接收你的照片。</p>
           </details>
           <details>
-            <summary>一张照片也能动起来吗？</summary>
-            <p>可以。单图会跟随光标、转向和弹跳，保留原图背景，不会自动生成四肢动作。想做连续动画，可以同时选择按 01、02、03 命名的一组静态帧，网页会按文件名自然顺序打包。每帧最长边会缩到 256 像素以内。</p>
+            <summary>照片怎么变成不同的动作？</summary>
+            <p>生活照只用来辨认宠物。生图工具会为每个动作分别绘制连续的透明帧。动作版按鼠标操作切换帧组，例如移动时走路、点击时拍爪、空闲时打盹。没有单独绘制的动作会使用相近帧组或待机帧。</p>
           </details>
           <details>
             <summary>怎么暂停或恢复系统光标？</summary>
