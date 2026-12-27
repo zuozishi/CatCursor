@@ -1,7 +1,8 @@
+use crate::pets::{Library, PackResult, Pet};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -15,16 +16,18 @@ pub enum Theme {
     Erbao,
     Sanbao,
     Taozi,
+    Dahuang,
 }
 
 impl Theme {
-    pub const ALL: [Self; 3] = [Self::Erbao, Self::Sanbao, Self::Taozi];
+    pub const ALL: [Self; 4] = [Self::Erbao, Self::Sanbao, Self::Taozi, Self::Dahuang];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Erbao => "二宝",
             Self::Sanbao => "三宝",
             Self::Taozi => "桃子",
+            Self::Dahuang => "大黄",
         }
     }
 }
@@ -62,9 +65,21 @@ impl Settings {
     }
 }
 
+#[derive(Default, Deserialize, Serialize)]
+struct Saved {
+    #[serde(flatten)]
+    settings: Settings,
+    #[serde(default)]
+    pet_id: Option<String>,
+    #[serde(default)]
+    hidden_presets: Vec<String>,
+}
+
 struct State {
     shortcut: Option<&'static str>,
     settings: Settings,
+    pet: Arc<Pet>,
+    hidden: Vec<String>,
     status: (bool, Option<String>),
     dirty: Option<Instant>,
     write_error: Option<String>,
@@ -72,6 +87,8 @@ struct State {
 
 struct AppState {
     state: Mutex<State>,
+    // Decoding packs and filesystem operations never block pointer sampling.
+    library: Mutex<Library>,
     quit: AtomicBool,
     path: Option<PathBuf>,
 }
@@ -87,24 +104,38 @@ impl Shared {
             std::env::var_os("LOCALAPPDATA")
                 .map(|p| PathBuf::from(p).join("CatCursor").join("settings.json"))
         };
-        let settings = path
+        Self::open(path)
+    }
+
+    fn open(path: Option<PathBuf>) -> Self {
+        let saved = path
             .as_ref()
             .and_then(|p| fs::read(p).ok())
-            .and_then(|v| serde_json::from_slice::<Settings>(&v).ok())
-            .unwrap_or_default()
-            .checked();
+            .and_then(|v| serde_json::from_slice::<Saved>(&v).ok())
+            .unwrap_or_default();
+        let settings = saved.settings.checked();
+        let library = Library::load(
+            path.as_deref().and_then(Path::parent),
+            saved.hidden_presets,
+            saved.pet_id.as_deref(),
+            settings.theme,
+        );
         let settings = Settings {
-            enabled: !preview && settings.enabled,
+            enabled: path.is_some() && settings.enabled,
+            theme: library.current().preset.unwrap_or_default(),
             ..settings
         };
         Self(Arc::new(AppState {
             state: Mutex::new(State {
                 settings,
+                pet: library.current().clone(),
+                hidden: library.hidden.clone(),
                 shortcut: None,
                 status: (false, None),
                 dirty: None,
                 write_error: None,
             }),
+            library: Mutex::new(library),
             quit: AtomicBool::new(false),
             path,
         }))
@@ -116,6 +147,61 @@ impl Shared {
 
     pub fn settings(&self) -> Settings {
         self.state().settings
+    }
+
+    pub fn snapshot(&self) -> (Settings, Arc<Pet>) {
+        let state = self.state();
+        (state.settings, state.pet.clone())
+    }
+
+    pub fn pets(&self) -> Vec<Arc<Pet>> {
+        self.0
+            .library
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pets
+            .clone()
+    }
+
+    pub fn has_hidden_presets(&self) -> bool {
+        !self.state().hidden.is_empty()
+    }
+
+    fn edit_pets(&self, edit: impl FnOnce(&mut Library) -> PackResult<()>) -> PackResult<()> {
+        let mut library = self.0.library.lock().unwrap_or_else(|e| e.into_inner());
+        edit(&mut library)?;
+        let mut state = self.state();
+        state.pet = library.current().clone();
+        state.hidden.clone_from(&library.hidden);
+        state.settings.theme = state.pet.preset.unwrap_or_default();
+        state.dirty = Some(Instant::now());
+        Ok(())
+    }
+
+    pub fn select_pet(&self, id: &str) -> PackResult<()> {
+        self.edit_pets(|library| {
+            library.selected = library
+                .pets
+                .iter()
+                .position(|p| p.id == id)
+                .ok_or("未找到该宠物")?;
+            Ok(())
+        })
+    }
+
+    pub fn import_pack(&self, path: &Path) -> PackResult<()> {
+        self.edit_pets(|library| library.import(path))
+    }
+
+    pub fn remove_pet(&self, id: &str) -> PackResult<()> {
+        self.edit_pets(|library| library.remove(id))
+    }
+
+    pub fn restore_presets(&self) -> PackResult<()> {
+        self.edit_pets(|library| {
+            library.restore();
+            Ok(())
+        })
     }
 
     pub fn is_preview(&self) -> bool {
@@ -179,7 +265,11 @@ impl Shared {
                 return;
             }
             state.dirty = None;
-            state.settings
+            Saved {
+                settings: state.settings,
+                pet_id: Some(state.pet.id.clone()),
+                hidden_presets: state.hidden.clone(),
+            }
         };
         let save = || -> std::io::Result<()> {
             fs::create_dir_all(path.parent().unwrap())?;
@@ -191,6 +281,10 @@ impl Shared {
         self.state().write_error = err;
     }
 }
+
+#[cfg(test)]
+#[path = "settings/tests.rs"]
+mod pack_tests;
 
 #[cfg(test)]
 mod tests {

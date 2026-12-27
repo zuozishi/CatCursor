@@ -35,6 +35,16 @@ pub fn prepare_panel(window: &gpui_kit::Window) {
     };
     unsafe {
         let hwnd = handle.hwnd.get() as _;
+        // Keep native hit testing, caption buttons and accessibility. DWM
+        // expects COLORREF (BGR) and may decline colours in high contrast.
+        use windows_sys::Win32::Graphics::Dwm::*;
+        for (attribute, color) in [
+            (DWMWA_CAPTION_COLOR, 0x00e4f6ff_u32),
+            (DWMWA_TEXT_COLOR, 0x00262c31),
+            (DWMWA_BORDER_COLOR, 0x00d9e3e9),
+        ] {
+            DwmSetWindowAttribute(hwnd, attribute as u32, std::ptr::from_ref(&color).cast(), 4);
+        }
         // Shared handles are owned by the module, including after a DPI change.
         for (slot, size) in [(ICON_SMALL, SM_CXSMICON), (ICON_BIG, SM_CXICON)] {
             let width = GetSystemMetrics(size);
@@ -69,7 +79,7 @@ fn disable(shared: &Shared, error: io::Error) {
     if shared.settings().enabled {
         shared.toggle();
     }
-    shared.report(false, Some(format!("无法启用猫猫光标 · {error}")));
+    shared.report(false, Some(format!("无法启用宠物光标 · {error}")));
 }
 
 fn wait_for_input(ms: u32) {
@@ -139,7 +149,7 @@ fn active(
     let mut previous = None;
     while !shared.should_quit() {
         let raw = pump(shared);
-        let settings = shared.settings();
+        let (settings, pet) = shared.snapshot();
         if !settings.enabled || shared.should_quit() {
             break;
         }
@@ -156,7 +166,7 @@ fn active(
             previous = Some(pos);
             let dt = now.duration_since(last_tick).as_secs_f32();
             last_tick = now;
-            let frame = engine.tick(dt, input, settings);
+            let frame = engine.tick_pet(dt, input, settings, pet);
             let (ox, oy) = anchor.step(dt, frame);
             overlay.present(input.x - ox, input.y - oy, frame)?;
 

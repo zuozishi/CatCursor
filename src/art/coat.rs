@@ -41,6 +41,13 @@ impl From<Theme> for Coat {
                 ink: 0x302533,
                 iris: 0xb8b747,
             },
+            Theme::Dahuang => Self {
+                theme,
+                fur: 0xe99536,
+                shade: 0xc66a2e,
+                ink: 0x563322,
+                iris: 0x734428,
+            },
         }
     }
 }
@@ -101,17 +108,31 @@ impl Coat {
             ],
         );
         d.bones(0x50e396, &[(0., -9.), (0., 0.)]);
-        let head = at(-38., -7.)
-            .q(-40., -19., near - 3., tip + 4.)
-            .q(near - 2., tip - 4., near + 4., tip)
-            .q(-22., -38., -14., -29.)
-            .q(0., -33., 14., -29.)
-            .q(25. - turn * 6., -40., far - 3., -44.)
-            .q(far + 2., -47., far + 4., -40.)
-            .q(38. - turn * 4., -26., 38., -8.)
-            .c(50., 19., 31., 33., 1., 33.)
-            .c(-31., 34., -51., 20., -38., -7.)
-            .close();
+        let dog = self.theme == Theme::Dahuang;
+        let head = if dog {
+            // Broad cheeks, upright round-tipped ears, short crown.
+            at(-36., -10.)
+                .q(-39., -25., near + 3., tip + 1.)
+                .q(near + 6., tip - 6., -14., -30.)
+                .q(0., -34., 14., -30.)
+                .q(far - 2., -50., far + 1., -41.)
+                .q(38., -23., 36., -10.)
+                .c(52., 13., 29., 33., 1., 34.)
+                .c(-29., 34., -53., 13., -36., -10.)
+                .close()
+        } else {
+            at(-38., -7.)
+                .q(-40., -19., near - 3., tip + 4.)
+                .q(near - 2., tip - 4., near + 4., tip)
+                .q(-22., -38., -14., -29.)
+                .q(0., -33., 14., -29.)
+                .q(25. - turn * 6., -40., far - 3., -44.)
+                .q(far + 2., -47., far + 4., -40.)
+                .q(38. - turn * 4., -26., 38., -8.)
+                .c(50., 19., 31., 33., 1., 33.)
+                .c(-31., 34., -51., 20., -38., -7.)
+                .close()
+        };
         d.form(&head, self.fur, self.ink, 2.4);
         d.clip(&head);
         let offset = if back { 0. } else { turn * 20. };
@@ -128,6 +149,20 @@ impl Coat {
         d.unclip();
         d.line(&head, self.ink, 2.4);
         if back {
+            return;
+        }
+        if dog {
+            for s in [-1., 1.] {
+                let x = if s < 0. { near } else { far };
+                d.fill(
+                    &at(x - 4. * s, tip + 6.)
+                        .q(x - s, -28., x - 2. * s, -20.)
+                        .q(x - 6. * s, -24., x - 14. * s, -26.)
+                        .close(),
+                    0x9a5235,
+                );
+            }
+            self.expression(d, face, offset, handed);
             return;
         }
         let pink = 0xf39b92;
@@ -154,6 +189,26 @@ impl Coat {
     fn markings(self, d: &mut Ink, back: bool, turn: f32, offset: f32, handed: f32) {
         let base = d.tr;
         match self.theme {
+            Theme::Dahuang if back => {
+                d.spot(0., 39., 36., 13., CREAM);
+            }
+            Theme::Dahuang => {
+                d.tr = base.pre_translate(offset, 0.);
+                d.fill(
+                    &at(-66., 2.)
+                        .q(-37., -4., -26., 12.)
+                        .c(-17., 21., -13., 4., 0., 4.)
+                        .c(13., 4., 18., 21., 28., 10.)
+                        .q(38., 0., 46., 2.)
+                        .l(48., 41.)
+                        .l(-66., 41.)
+                        .close(),
+                    SOCK,
+                );
+                for s in [-1., 1.] {
+                    d.spot(s * (17. - 5.5 * turn), -12., 5.4, 3.6, CREAM);
+                }
+            }
             Theme::Erbao => {
                 // Measured against the eye spacing in the front photos. The
                 // blaze is about 15% of an interocular distance to viewer left,
@@ -335,7 +390,7 @@ impl Coat {
                     165,
                 );
             }
-            if s < 0. || turn < 0.45 {
+            if self.theme != Theme::Dahuang && (s < 0. || turn < 0.45) {
                 d.tr = base.pre_scale(s, 1.);
                 for i in [0., 1.] {
                     d.line(
@@ -354,6 +409,33 @@ impl Coat {
             0.
         };
         d.tr = base.pre_translate(offset * 1.14 + muzzle, 11.);
+        if self.theme == Theme::Dahuang {
+            d.spot(0., 3., 12., 8., SOCK);
+            if happy || mouth > 0.08 {
+                d.form(
+                    &oval(0., 7. + mouth * 2., 4.6, 6. + mouth * 2.),
+                    0xf58586,
+                    self.ink,
+                    1.4,
+                );
+            }
+            d.line(
+                &at(-10., 3.).q(-6., 9., 0., 3.).q(6., 9., 10., 3.).open(),
+                self.ink,
+                2.,
+            );
+            d.fill(
+                &at(-6., -2.)
+                    .q(0., -5., 6., -2.)
+                    .q(7., 1., 0., 5.)
+                    .q(-7., 1., -6., -2.)
+                    .close(),
+                EYE,
+            );
+            d.spot(-2., -1., 1.6, 0.8, 0x99837e);
+            d.tr = base;
+            return;
+        }
         if mouth > 0.08 {
             let h = 5. + mouth * 10.;
             d.form(

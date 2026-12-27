@@ -1,0 +1,30 @@
+{
+  "skill_name": "catcursor-pet-pack",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "把这张透明 PNG 做成叫奶糖的宠物光标，保留原图。",
+      "expected_output": "可导入的单帧奶糖.catpet，原图字节不变",
+      "files": [
+        "avatar3.png"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "按给定顺序用这两帧做一个球球的宠物包。",
+      "expected_output": "两帧的球球.catpet，校验帧数、顺序和透明度",
+      "files": [
+        "avatar0.png",
+        "avatar1.png"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "使用已占用的预设名大黄打包。",
+      "expected_output": "阻止重名并给出提示，不写成品",
+      "files": [
+        "avatar3.png"
+      ]
+    }
+  ]
+}

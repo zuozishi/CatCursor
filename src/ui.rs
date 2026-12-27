@@ -1,6 +1,8 @@
 //! GPUI Kit settings window. The large preview never drives the system cursor.
+mod library;
 mod preview;
 mod stage;
+mod updates;
 
 use std::{
     rc::{Rc, Weak},
@@ -24,7 +26,10 @@ use crate::windows::{
     startup,
     tray::{Event, Tray},
 };
-use crate::{Settings, Shared, Theme, art};
+use crate::{
+    Pet, Settings, Shared,
+    update::{Status, Updater},
+};
 use preview::{Preview, image_for_gpui};
 
 icon_assets!(
@@ -54,6 +59,13 @@ icon_assets!(
         Power,
         Volume2,
         Keyboard,
+        ChevronLeft,
+        ChevronRight,
+        Plus,
+        Trash,
+        RotateCcw,
+        Download,
+        RefreshCw,
     ]
 );
 
@@ -77,6 +89,7 @@ pub fn run(shared: Shared, at_login: bool) {
         return;
     }
     let controller = tray.as_ref().map(Rc::downgrade).unwrap_or_default();
+    let updater = Updater::default();
     app.run(move |cx| {
         gpui_kit::init(cx);
         component::Theme::change(ThemeMode::Light, None, cx);
@@ -96,6 +109,7 @@ pub fn run(shared: Shared, at_login: bool) {
                         return None;
                     }
                     let shared = shared.clone();
+                    let updater = updater.clone();
                     let tray = controller.clone();
                     Some(gpui_kit::open_window(
                         window_options(cx),
@@ -111,7 +125,7 @@ pub fn run(shared: Shared, at_login: bool) {
                                 }
                                 true
                             });
-                            cx.new(|cx| Panel::new(shared, tray, window, cx))
+                            cx.new(|cx| Panel::new(shared, tray, updater, window, cx))
                         },
                     ))
                 });
@@ -133,7 +147,7 @@ fn window_options(cx: &App) -> WindowOptions {
     WindowOptions {
         window_bounds: Some(WindowBounds::centered(None, size(px(792.), px(548.)), cx)),
         titlebar: Some(TitlebarOptions {
-            title: Some("CatCursor".into()),
+            title: Some("宠物光标".into()),
             ..Default::default()
         }),
         is_resizable: false,
@@ -151,7 +165,13 @@ struct Panel {
     startup_error: Option<&'static str>,
     size: Entity<SliderState>,
     preview: Entity<Preview>,
-    avatars: [Arc<RenderImage>; Theme::ALL.len()],
+    avatars: Vec<(Arc<Pet>, Arc<RenderImage>)>,
+    active_pet: Arc<Pet>,
+    page: usize,
+    pack_error: Option<&'static str>,
+    importing: bool,
+    updater: Updater,
+    update_status: Status,
 }
 
 fn row() -> Div {
@@ -166,7 +186,7 @@ fn icon(name: IconName, side: f32) -> Icon {
     Icon::new(name).size(px(side))
 }
 
-fn button(id: impl Into<ElementId>, label: &'static str) -> Button {
+fn button(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Button {
     Button::new(id)
         .accessibility_label(label)
         .cursor_pointer()
@@ -178,8 +198,16 @@ fn button(id: impl Into<ElementId>, label: &'static str) -> Button {
 }
 
 impl Panel {
-    fn new(shared: Shared, tray: Weak<Tray>, window: &Window, cx: &mut Context<Self>) -> Self {
-        let settings = shared.settings();
+    fn new(
+        shared: Shared,
+        tray: Weak<Tray>,
+        updater: Updater,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let (settings, active_pet) = shared.snapshot();
+        let avatars = Self::load_avatars(&shared);
+        let page = Self::page_for(&avatars, &active_pet);
         let registration = if shared.is_preview() {
             Ok(false)
         } else {
@@ -220,17 +248,30 @@ impl Panel {
             tray,
             settings,
             size,
-            preview: cx.new(|cx| Preview::new(settings.theme, window, cx)),
-            avatars: Theme::ALL.map(|theme| image_for_gpui(art::avatar(theme, 128))),
+            preview: cx.new(|cx| Preview::new(active_pet.clone(), window, cx)),
+            active_pet,
+            avatars,
+            page,
+            pack_error: None,
+            importing: false,
+            update_status: updater.status(),
+            updater,
         }
     }
 
     fn sync(&mut self, cx: &mut Context<Self>) {
-        let settings = self.shared.settings();
+        let (settings, pet) = self.shared.snapshot();
         let status = self.shared.status();
-        if settings.theme != self.settings.theme {
-            self.preview
-                .update(cx, |preview, _| preview.theme = settings.theme);
+        if !Arc::ptr_eq(&pet, &self.active_pet) {
+            self.page = Self::page_for(&self.avatars, &pet);
+            self.active_pet = pet.clone();
+            self.preview.update(cx, |preview, _| preview.pet = pet);
+            cx.notify();
+        }
+        let update_status = self.updater.status();
+        if update_status != self.update_status {
+            self.update_status = update_status;
+            cx.notify();
         }
         let shortcut = self.shared.shortcut();
         if settings != self.settings || status != self.status || shortcut != self.shortcut {
@@ -266,53 +307,6 @@ impl Panel {
         cx.notify();
     }
 
-    fn themes(&self, cx: &Context<Self>) -> Div {
-        row().children(Theme::ALL.into_iter().enumerate().map(|(i, theme)| {
-            let selected = self.settings.theme == theme;
-            button(("theme", i), theme.label())
-                .flex_col()
-                .gap(px(6.))
-                .w(px(76.))
-                .py(px(5.))
-                .rounded(px(12.))
-                .aria_selected(selected)
-                .when(selected, |b| b.font_weight(FontWeight::BOLD))
-                .child(
-                    div()
-                        .relative()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .size(px(64.))
-                        .rounded_full()
-                        .bg(rgb(if selected { 0xffe2a1 } else { 0xf4f1ec }))
-                        .child(img(self.avatars[i].clone()).size(px(56.)))
-                        .when(selected, |avatar| {
-                            avatar.child(
-                                div()
-                                    .absolute()
-                                    .bottom(px(0.))
-                                    .right(px(-1.))
-                                    .size(px(20.))
-                                    .rounded_full()
-                                    .bg(rgb(HONEY))
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .child(icon(IconName::Check, 14.)),
-                            )
-                        }),
-                )
-                .child(theme.label())
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.update_setting(cx, |s| s.theme = theme);
-                    if let Some(tray) = this.tray.upgrade() {
-                        tray.refresh();
-                    }
-                }))
-        }))
-    }
-
     fn settings(&self, cx: &Context<Self>) -> Div {
         let settings = self.settings;
         let (active, error) = &self.status;
@@ -339,8 +333,8 @@ impl Panel {
         column()
             .h_full()
             .w(px(312.))
-            .px(px(28.))
-            .py(px(25.))
+            .px(px(24.))
+            .py(px(18.))
             .bg(rgb(0xfffefa))
             .justify_between()
             .child(
@@ -352,13 +346,13 @@ impl Panel {
                                 div()
                                     .text_size(px(19.))
                                     .font_weight(FontWeight::BOLD)
-                                    .child("猫猫光标"),
+                                    .child("宠物光标"),
                             )
                             .child(
                                 Switch::new("enabled")
                                     .large()
                                     .color(rgb(AMBER))
-                                    .accessibility_label("启用猫猫光标")
+                                    .accessibility_label("启用宠物光标")
                                     .checked(settings.enabled)
                                     .on_change(cx.listener(|this, _, _, cx| {
                                         this.shared.toggle();
@@ -374,12 +368,7 @@ impl Panel {
                     ),
             )
             .child(separator())
-            .child(
-                column()
-                    .gap(px(9.))
-                    .child(div().font_weight(FontWeight::BOLD).child("猫咪主题"))
-                    .child(self.themes(cx)),
-            )
+            .child(self.library(cx))
             .child(
                 column()
                     .gap(px(7.))
@@ -410,7 +399,7 @@ impl Panel {
             ))
             .child(toggle(
                 IconName::Volume2,
-                "喵叫声",
+                "互动音效",
                 settings.sound,
                 |s, v| s.sound = v,
             ))
@@ -458,6 +447,7 @@ impl Panel {
                             })),
                     )
             })))
+            .child(self.updates(cx))
     }
 }
 

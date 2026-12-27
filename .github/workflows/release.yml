@@ -40,7 +40,7 @@ jobs:
       - name: Package Windows x64 and calculate SHA-256
         run: |
           Copy-Item -LiteralPath target/release/catcursor.exe -Destination CatCursor.exe
-          Compress-Archive -LiteralPath CatCursor.exe, LICENSE -DestinationPath $env:ARCHIVE_NAME
+          Compress-Archive -LiteralPath CatCursor.exe, LICENSE, assets/pets, target/release/catcursor-pet-pack -DestinationPath $env:ARCHIVE_NAME
           # Use LF so sha256sum can read the same manifest on Windows and Linux.
           Get-FileHash -Algorithm SHA256 -LiteralPath CatCursor.exe, $env:ARCHIVE_NAME |
             ForEach-Object { "$($_.Hash.ToLowerInvariant())  $(Split-Path -Leaf $_.Path)`n" } |
@@ -61,6 +61,6 @@ jobs:
             $flags = @('--prerelease', '--latest=false')
           }
           gh release create $tag --repo $env:GITHUB_REPOSITORY --verify-tag `
-            --title "CatCursor $tag" --generate-notes @flags `
-            --notes 'Windows 11 x64 用户可直接运行 CatCursor.exe，或下载包含 MIT 许可证的便携版 ZIP。' `
+            --title "宠物光标 $tag" --generate-notes @flags `
+            --notes 'Windows 11 x64 用户可直接运行 CatCursor.exe。便携版 ZIP 还包含四个预设包、catcursor-pet-pack 制作技能和 MIT 许可证。' `
             CatCursor.exe $env:ARCHIVE_NAME SHA256SUMS.txt

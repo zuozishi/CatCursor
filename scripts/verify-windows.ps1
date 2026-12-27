@@ -26,7 +26,7 @@ public static class CatTest {
 
     [DllImport("user32")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls,string title);
-    public static IntPtr SettingsWindow() {return FindWindowW("Zed::Window","CatCursor");}
+    public static IntPtr SettingsWindow() {return FindWindowW("Zed::Window","宠物光标");}
     public static IntPtr Layer() {return FindWindowW("CatCursor.Overlay",null);}
     public static IntPtr Tray() {return FindWindowW("CatCursor.Tray",null);}
     [StructLayout(LayoutKind.Sequential)]
@@ -67,10 +67,10 @@ public static class CatTest {
     [DllImport("user32")] static extern uint GetMenuState(IntPtr menu,uint id,uint flags);
     [DllImport("user32", CharSet=CharSet.Unicode)] static extern int GetMenuStringW(IntPtr menu,uint id,System.Text.StringBuilder text,int max,uint flags);
     public static bool ThemeMenu(IntPtr popup, string selected) {
-        // MN_GETHMENU on our own Win32 popup. All three choices must be
+        // MN_GETHMENU on our own Win32 popup. All four choices must be
         // directly accessible, with just the active one checked.
         var menu=SendMessageW(popup,0x01e1,IntPtr.Zero,IntPtr.Zero);
-        string[] names={"二宝","三宝","桃子"};
+        string[] names={"二宝","三宝","桃子","大黄"};
         for(int i=0;i<names.Length;i++){
             var text=new System.Text.StringBuilder(24);
             uint id=(uint)(10+i);
@@ -188,7 +188,7 @@ function Test-CatIcon([string]$Theme) {
     $bitmap=$icon.ToBitmap()
     try {
         $bitmap.Save("$review\icon-$Theme.png", [System.Drawing.Imaging.ImageFormat]::Png)
-        $colors=@{Erbao=0x71788a; Sanbao=0xda914f; Taozi=0x302e39}
+        $colors=@{Erbao=0x71788a; Sanbao=0xda914f; Taozi=0x302e39; Dahuang=0xe99536}
         $count=0
         for ($y=0; $y -lt $bitmap.Height; $y++) {
             for ($x=0; $x -lt $bitmap.Width; $x++) {
@@ -289,13 +289,16 @@ try {
     Write-Output "GPUI $($app.MainWindowTitle) PID=$owner"
     if ([CatTest]::Slots() -ne $before) {throw "Preview switched cursors ${before}=> $([CatTest]::Slots())"}
     if ($ExerciseUI) {
-        Invoke-CatControl $main 636 188
+        Invoke-CatControl $main 735 145
+        Test-CatIcon 'Dahuang'
+        Save-CatWindow $main 'dahuang.png'
+        Invoke-CatControl $main 603 145
         Test-CatIcon 'Sanbao'
         Invoke-CatControl $main 365 437
         Save-CatWindow $main 'sanbao.png'
         Invoke-CatControl $main 426 437
         Save-CatWindow $main 'zoom-out.png'
-        Invoke-CatControl $main 727 188
+        Invoke-CatControl $main 669 145
         Test-CatIcon 'Taozi'
         Invoke-CatControl $main 302 437
         Invoke-CatControl $main 160 354
@@ -309,7 +312,7 @@ try {
         Invoke-CatControl $main 440 319
         Save-CatWindow $main 'reverse.png'
         Invoke-CatControl $main 440 353
-        Invoke-CatControl $main 545 188
+        Invoke-CatControl $main 537 145
         Test-CatIcon 'Erbao'
         $names = @('vertical','horizontal','nwse','nesw')
         for ($i=0; $i -lt 4; $i++) {
@@ -332,6 +335,8 @@ try {
         if ([CatTest]::Dialog($app.Id) -ne [IntPtr]::Zero) { throw 'Unexpected close prompt' }
         if ($app.HasExited -or ![CatTest]::HasIcon($tray)) {throw 'Closing settings removed tray'}
         Set-CatTestTheme 10 'Erbao'
+        Set-CatTestTheme 13 'Dahuang'
+        Test-CatMenu '大黄' 'tray-dahuang.png'
         Set-CatTestTheme 12 'Taozi'
         Test-CatMenu '桃子' 'tray-taozi.png'
         if ([CatTest]::SettingsWindow() -ne [IntPtr]::Zero) {throw 'Theme selection opened settings'}
@@ -349,7 +354,7 @@ try {
         Wait-CatState { Test-CatOwner ([CatTest]::SettingsWindow()) $app.Id } 'open settings menu command'
         $main=[CatTest]::SettingsWindow()
         Start-Sleep -Milliseconds 500
-        Write-Output 'Silent closing, three tray themes, menu checks, duplicate launch and reopen passed'
+        Write-Output 'Silent closing, four tray themes, menu checks, duplicate launch and reopen passed'
     }
     if ($TestPointer) {
         Write-Output "Initial $before"

@@ -1,6 +1,6 @@
 //! The tray window lives on GPUI's message loop. Native popup menus can
 //! therefore stay open without stalling mouse sampling on the overlay thread.
-use crate::{Shared, Theme, art};
+use crate::{Pet, Shared};
 use async_channel::Sender;
 use image::{ExtendedColorType, ImageEncoder, codecs::png::PngEncoder};
 use std::{
@@ -60,7 +60,7 @@ pub fn show_existing() {
             PostMessageW(hwnd, SHOW, 0, 0);
         } else {
             // Includes recovery if a notification window could not be created.
-            let panel = FindWindowW(w!("Zed::Window"), w!("CatCursor"));
+            let panel = FindWindowW(w!("Zed::Window"), w!("宠物光标"));
             if !panel.is_null() {
                 if IsIconic(panel) != 0 {
                     ShowWindowAsync(panel, SW_RESTORE);
@@ -134,9 +134,9 @@ fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
     }
 }
 
-fn avatar_icon(theme: Theme, side: i32) -> HICON {
+fn avatar_icon(pet: &Pet, side: i32) -> HICON {
     let mut bytes = Vec::new();
-    let avatar = art::avatar(theme, side as u32);
+    let avatar = pet.avatar(side as u32);
     if PngEncoder::new(&mut bytes)
         .write_image(
             &avatar,
@@ -169,9 +169,9 @@ impl State {
             let mut data = icon_data(hwnd);
             data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
             data.uCallbackMessage = NOTIFY;
-            let theme = self.shared.settings().theme;
+            let (_, pet) = self.shared.snapshot();
             let side = GetSystemMetrics(SM_CXSMICON).clamp(16, 256);
-            data.hIcon = avatar_icon(theme, side);
+            data.hIcon = avatar_icon(&pet, side);
             if data.hIcon.is_null() {
                 data.hIcon = LoadImageW(
                     GetModuleHandleW(null()),
@@ -182,7 +182,7 @@ impl State {
                     LR_DEFAULTCOLOR,
                 );
             }
-            let tip = format!("CatCursor · {}", theme.label());
+            let tip = format!("宠物光标 · {}", pet.name);
             for (slot, c) in data.szTip.iter_mut().zip(tip.encode_utf16()) {
                 *slot = c;
             }
@@ -223,8 +223,9 @@ impl State {
                 let _ = self.events.try_send(Event::Exit);
             }
             id if id >= MENU_THEME => {
-                if let Some(&theme) = Theme::ALL.get(id - MENU_THEME) {
-                    self.shared.update(|s| s.theme = theme);
+                if let Some(pet) = self.shared.pets().get(id - MENU_THEME)
+                    && self.shared.select_pet(&pet.id).is_ok()
+                {
                     self.add_icon(hwnd);
                 }
             }
@@ -238,18 +239,23 @@ impl State {
             if menu.is_null() {
                 return;
             }
-            let settings = self.shared.settings();
+            let (settings, selected) = self.shared.snapshot();
             let toggle = if settings.enabled {
-                w!("暂停猫猫光标")
+                w!("暂停宠物光标")
             } else {
-                w!("启用猫猫光标")
+                w!("启用宠物光标")
             };
             AppendMenuW(menu, MF_STRING, MENU_OPEN, w!("打开设置"));
             AppendMenuW(menu, MF_STRING, MENU_PAUSE, toggle);
             AppendMenuW(menu, MF_SEPARATOR, 0, null());
-            for (i, theme) in Theme::ALL.into_iter().enumerate() {
-                let label: Vec<u16> = theme.label().encode_utf16().chain([0]).collect();
-                let flags = if settings.theme == theme {
+            for (i, pet) in self.shared.pets().iter().enumerate() {
+                let label: Vec<u16> = pet
+                    .name
+                    .replace('&', "&&")
+                    .encode_utf16()
+                    .chain([0])
+                    .collect();
+                let flags = if selected.id == pet.id {
                     MF_CHECKED
                 } else {
                     MF_UNCHECKED
@@ -257,7 +263,7 @@ impl State {
                 AppendMenuW(menu, MF_STRING | flags, MENU_THEME + i, label.as_ptr());
             }
             AppendMenuW(menu, MF_SEPARATOR, 0, null());
-            AppendMenuW(menu, MF_STRING, MENU_EXIT, w!("退出 CatCursor"));
+            AppendMenuW(menu, MF_STRING, MENU_EXIT, w!("退出宠物光标"));
             SetMenuDefaultItem(menu, MENU_OPEN as _, 0);
             let mut at = POINT {
                 x: coords as i16 as i32,
