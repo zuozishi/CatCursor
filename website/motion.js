@@ -210,6 +210,12 @@ function tap(button) {
   ring.onanimationend = () => ring.remove();
   field.append(ring);
 }
+// A fast touch drag can be treated as a fling and swallow the next tap.
+// The field already handles dragging through Pointer Events. Keep the
+// browser gesture off this surface only, leaving the controls untouched.
+field.addEventListener('touchmove', event => {
+  if (event.cancelable) event.preventDefault();
+}, {passive: false});
 field.onpointermove = event => {
   if (event.isPrimary) move(event.clientX, event.clientY);
 };

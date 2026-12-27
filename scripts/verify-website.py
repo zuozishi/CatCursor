@@ -127,6 +127,28 @@ def playground(page, out):
     print("四只预设、移动、左右键、拖动、滚轮、动作按钮、猫狗音效、键盘通过")
 
 
+def touch_drag_and_exit(page):
+    # Simulate the actual touch sequence. A synthesized click alone cannot
+    # detect a first tap swallowed after a drag on a high-density screen.
+    session = page.context.new_cdp_session(page)
+    try:
+        def touch(event, x=0, y=0):
+            points = [] if event == "touchEnd" else [{"x": x, "y": y, "id": 1}]
+            session.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+
+        touch("touchStart", 110, 340)
+        for step in range(1, 11):
+            touch("touchMove", 110 + 15 * step, 340 + 15 * step)
+        expect(page.locator(".play-area")).to_have_attribute("data-action", "drag")
+        touch("touchEnd")
+        page.wait_for_timeout(450)
+        page.tap("#playground .exit")
+        expect(page.locator("#playground")).not_to_be_visible(timeout=1500)
+    finally:
+        session.detach()
+    print("触控拖动后轻点一次即可退出")
+
+
 def verify_frames(page):
     # Sample and personal PNGs should stay visible at each frame boundary.
     page.wait_for_function("document.querySelector('.puppet canvas')?.currentFrame")
@@ -257,7 +279,8 @@ def check(browser, args):
     page.close()
     requests.clear()
 
-    mobile = open_page(390, 844, has_touch=True, is_mobile=True, reduced_motion="reduce")
+    mobile = open_page(390, 844, has_touch=True, is_mobile=True, device_scale_factor=2,
+                       reduced_motion="reduce")
     expect(mobile.locator("#freeze")).to_have_attribute("aria-label", "播放展示动画")
     mobile.screenshot(path=out / "mobile.png")
     mobile.tap(".pet-picker [data-pet=taozi]")
@@ -269,7 +292,7 @@ def check(browser, args):
     expect(mobile.locator(".play-area")).to_have_attribute("data-action", "paw")
     mobile.tap("[data-move=roll]")
     expect(mobile.locator(".play-area")).to_have_attribute("data-action", "roll")
-    mobile.tap("#playground .exit")
+    touch_drag_and_exit(mobile)
     film(mobile, True)
     mobile.tap(".copy p a")
     expect(mobile.locator("#choose")).to_be_in_viewport()
